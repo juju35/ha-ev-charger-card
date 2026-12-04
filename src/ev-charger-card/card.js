@@ -78,14 +78,18 @@ export class EvChargerCard extends RcCard {
     // No car plugged in: a status still saying "waiting" or "done" (Wattpilot's CarState in Eco mode) is no car there.
     if (plugged === false && (state === "waiting" || state === "done") && !(watts > 50)) state = "idle";
     if (errOn) state = "error";
+    const swName = e.switch ? `${e.switch} ${h.states[e.switch]?.attributes.friendly_name || ""}` : "";
+    // A "Pause charging" switch is on while paused: pause turns it on, start turns it off.
+    const switchPause = !!e.switch && /pause/i.test(swName) && !/resume/i.test(swName);
+    // A status still saying "connected" or "ready" while the car draws a charge (1 kW and more, or the charging binary
+    // sensor on) is a charge: the card shows it charging, with its stop button. Not when the pause switch holds it back.
+    const drawing = watts >= 1000 || on("charging");
+    if ((state === "waiting" || state === "idle") && drawing && !(switchPause && on("switch"))) state = "charging";
     const limit = st("limit");
     const lock = st("lock");
     const dev = device && h.devices?.[device];
     const cars = this._carList(st("battery"));
     const modeSt = st("mode");
-    const swName = e.switch ? `${e.switch} ${h.states[e.switch]?.attributes.friendly_name || ""}` : "";
-    // A "Pause charging" switch is on while paused: pause turns it on, start turns it off.
-    const switchPause = !!e.switch && /pause/i.test(swName) && !/resume/i.test(swName);
     // Paused (V2C's pause switch on, a status saying so): a car plugged in that the charger holds back.
     const paused = state === "waiting" && ((switchPause && on("switch")) || /paus/.test(evNorm(raw?.state)));
     const session = evKwh(st("energy"));

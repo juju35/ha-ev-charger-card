@@ -151,6 +151,19 @@ test("waiting, done, idle: the primary action follows the state", () => {
   assert.doesNotMatch(idle.shadowRoot.innerHTML, /animateMotion|A20 20 0 0 0 358 141/, "no car, no flow");
 });
 
+test("a status still saying connected while the car draws a charge: charging, with the stop button (#36)", () => {
+  for (const status of ["connected", "ready_to_charge", "awaiting_start"]) {
+    const card = make("ev-charger-card", { device: "charger" }, makeHass({ status, power: "7.2" }));
+    assert.equal(card._items.state, "charging", status);
+    assert.equal(card._primary(card._items), "pause", status);
+    assert.match(card.shadowRoot.innerHTML, /act-pause/, status);
+    assert.doesNotMatch(card.shadowRoot.innerHTML, /act-start/, status);
+  }
+  // A little standby power is no charge.
+  const standby = make("ev-charger-card", { device: "charger" }, makeHass({ status: "connected", power: "0.04" }));
+  assert.equal(standby._items.state, "waiting");
+});
+
 test("error: from the error sensor, shown under the illustration", () => {
   const card = make("ev-charger-card", { device: "charger" }, makeHass({ status: "charging", error: "earth_fault" }));
   assert.equal(card._items.state, "error");
