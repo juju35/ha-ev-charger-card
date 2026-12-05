@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2 - 2026-12-05
+
+### Fixes
+- A charger whose status still reads *connected* / *ready* while the car draws a charge (1 kW and more, or its charging binary sensor on) is shown charging, with the **Stop** button instead of **Start**; a little standby power is still no charge, and a pause switch that holds the charge back keeps it paused (#36).
+
 ## 1.5.1 - 2026-11-27
 
 ### Fixes
