@@ -7,7 +7,7 @@ import { sources } from "./source.mjs";
 const css = Object.values(sources).join("\n");
 // The declarations of every CSS rule with this exact selector at the start of a line.
 const rule = (sel) =>
-  [...css.matchAll(new RegExp(`(?:^|\\n)[ \\t]*${sel.replace(/[.()[\]=":]/g, "\\$&")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
+  [...css.matchAll(new RegExp(`(?:^|\\n)[ \\t]*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
 
 test("charter: no filled button", () => {
   for (const sel of [".pb", ".gb", ".gb.armed", ".seg", ".ps", ".ps.on", '.seg .sv[aria-expanded="true"]']) {
