@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.3 - 2026-12-12
+
+### Fixes
+- **The cards no longer stay in English on the first opening of the app**: only English ships in the bundle, every other language is fetched when a card first needs it, and the cards are redrawn once it is in. That redraw only reached the cards attached to the page, while Home Assistant builds a view's cards and gives them their state before attaching them (one by one in the masonry view, and a cached view keeps them detached): a card drawn in English meanwhile kept English until the page was reloaded, whatever its `language` option. Every card and visual editor configured so far is now redrawn, attached or not; the language picked in Home Assistant's profile is fetched at start-up even when the page does not show it yet; and a language file that fails to load (a cold start, a network hiccup) is fetched again a few times, with a growing delay, instead of leaving English for good.
+- **Buttons per the ha-* charter**: no filled button any more — Start / Pause / Resume / Stop are outlined in the state colour with the icon in that colour; Unlock cable, the current limit's − / + control, the presets and the charge modes are outlined on a see-through face, the picked preset or mode with an outline in the state colour instead of a tinted fill; 18 px radius, 13 px text, same height. The session tiles take the 10 px radius.
+
 ## 1.5.2 - 2026-12-05
 
 ### Fixes

@@ -850,3 +850,28 @@ test("several cars: the one plugged in last, with its name and its body; else ev
   assert.deepEqual(json(one._items.cars.map((x) => [x.soc, !!x.named])), [[78, false]]);
   assert.match(one.shadowRoot.innerHTML, /<div class="soc"><span class="bar">/);
 });
+
+test("the editor sets its schema and labels again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const tables = [ev.EV_I18N, ev.RC_I18N];
+  const saved = tables.map((t) => ({ ...t.fr }));
+  for (const t of tables) for (const k of Object.keys(t.fr)) t.fr[k] = t.en[k];
+  try {
+    const ed = new (ev.customElements.get("ev-charger-card-editor"))();
+    ed.appendChild = () => {};
+    const config = { type: "custom:ev-charger-card", language: "fr" };
+    ed.setConfig(config);
+    ed.hass = makeHass();
+    const form = ed._form;
+    const [schema, label] = [form.schema, form.computeLabel];
+    assert.equal(label({ name: "language" }), ev.RC_I18N.en.ed_language ?? ev.EV_I18N.en.ed_language);
+    for (const [i, t] of tables.entries()) Object.assign(t.fr, saved[i]);
+    // The redraw the translations loader asks for once the file is in: the same config object.
+    ed.setConfig(config);
+    assert.notEqual(form.schema, schema);
+    assert.notEqual(form.computeLabel, label);
+    assert.equal(form.computeLabel({ name: "language" }), saved[1].ed_language ?? saved[0].ed_language);
+  } finally {
+    for (const [i, t] of tables.entries()) Object.assign(t.fr, saved[i]);
+  }
+});

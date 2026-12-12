@@ -761,7 +761,7 @@ export class EvChargerCard extends RcCard {
     .err { margin-top: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13px; color: var(--rc-alert);
            background: color-mix(in srgb, var(--rc-alert) 12%, transparent); }
     .grid { margin-top: 10px; gap: 8px; }
-    .xt { min-width: 0; border-radius: 12px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px;
+    .xt { min-width: 0; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px;
           background: var(--secondary-background-color, rgba(127,127,127,.08)); }
     .xh { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--c); }
     .xh svg { flex: none; width: 15px; height: 15px; }
@@ -770,27 +770,31 @@ export class EvChargerCard extends RcCard {
     .xv small { font-size: 12px; font-weight: 400; color: var(--secondary-text-color); margin-left: 2px; }
     .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
     .pb, .gb, .seg button { all: unset; box-sizing: border-box; cursor: pointer; }
-    .pb { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 500;
-          color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color, #212121)); background: color-mix(in srgb, var(--c) 15%, transparent); }
-    .pb:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
-    .gb { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500;
-          color: var(--primary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.1)); }
+    /* No filled button (ha-* charter): an outline on a see-through face; the main action (start / stop) with an outline
+       in the state colour and its icon in that colour. */
+    .pb { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 15px; border-radius: 18px; font-size: 13px; font-weight: 500;
+          color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+    .pb svg { color: var(--c); }
+    .pb:hover, .gb:hover { background: color-mix(in srgb, var(--c) 8%, transparent); }
+    .gb { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; border-radius: 18px; font-size: 13px; font-weight: 500;
+          color: var(--primary-text-color); border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .gb:hover { border-color: color-mix(in srgb, var(--c) 40%, transparent); }
     .pb svg, .gb svg { width: 17px; height: 17px; }
-    .seg { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border-radius: 999px; background: var(--secondary-background-color, rgba(127,127,127,.1)); }
+    .seg { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 0 1px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
     .seg button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: var(--primary-text-color); }
     .seg button:hover:not([disabled]) { background: color-mix(in srgb, var(--c) 15%, transparent); }
     .seg button[disabled] { opacity: .35; cursor: default; }
     .seg b { min-width: 48px; text-align: center; font-size: 14px; font-weight: 500; }
     /* The limit's value, a button when it opens the presets: the size of the plain value, not of − and +. */
     .seg .sv { width: auto; min-width: 48px; height: 32px; padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 500; }
-    .seg .sv:hover, .seg .sv[aria-expanded="true"] { background: color-mix(in srgb, var(--c) 15%, transparent); }
+    .seg .sv:hover { background: color-mix(in srgb, var(--c) 15%, transparent); }
+    .seg .sv[aria-expanded="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent); color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
     /* The current presets, a row of pills under the controls. */
     .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .ps { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px;
-          font-size: 13px; font-weight: 500; color: var(--primary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.1)); }
-    .ps:hover { background: color-mix(in srgb, var(--c) 15%, transparent); }
-    .ps.on { color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color, #212121)); background: color-mix(in srgb, var(--c) 18%, transparent);
-             box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+    .ps { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; padding: 0 11px; border-radius: 18px;
+          font-size: 13px; font-weight: 500; color: var(--primary-text-color); border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .ps:hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+    .ps.on { color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
     /* The charge mode, a row of pills under the controls. */
     .modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }
     .ml { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); }
@@ -819,7 +823,8 @@ export class EvChargerCard extends RcCard {
           background: var(--card-background-color, transparent); border: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
     .sv:focus-visible, .ps:focus-visible, .sh:focus-visible, .tg:focus-visible, .ss:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .pb:focus-visible, .gb:focus-visible, .seg button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-    .gb.armed { color: color-mix(in srgb, var(--rc-warn) 50%, var(--primary-text-color, #212121)); background: color-mix(in srgb, var(--rc-warn) 18%, transparent); }
+    .gb.armed { color: color-mix(in srgb, var(--rc-warn) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--rc-warn) 60%, transparent); }
+    .gb.armed svg { color: var(--rc-warn); }
     .none { margin-top: 10px; padding: 12px; border-radius: 12px; font-size: 13px; color: var(--secondary-text-color);
             background: var(--secondary-background-color, rgba(127,127,127,.08)); }
     @container (max-width: 300px) {
