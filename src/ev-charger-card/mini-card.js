@@ -111,7 +111,7 @@ export const EvChargerMiniCardEditor = rcEditor({
   card: EvChargerMiniCard,
   helpers: [...EV_HELPERS, "max_power"],
   schema: (lang) => [
-    ...evSchema(["show_title", "show_scene", "show_background", "animations", "show_controls", "show_settings", "zoom"])(lang).slice(0, -1),
+    ...evSchema(["show_title", "show_scene", "show_background", "animations", "show_controls", "show_diagnostics", "show_settings", "zoom"])(lang).slice(0, -1),
     { name: "max_power", selector: { number: { min: 1, max: 50, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },
     ...rcAdvanced(EV_I18N, lang, "entities", "language"),
   ],

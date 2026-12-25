@@ -17,7 +17,7 @@ export const evTextWidth = (el) => {
 export class EvChargerCard extends RcCard {
   static tag = "ev-charger-card";
   static i18n = EV_I18N;
-  static defaults = { show_scene: true, animations: true, show_controls: true, show_settings: true };
+  static defaults = { show_scene: true, animations: true, show_controls: true, show_settings: true, show_diagnostics: true };
 
   // The most likely charger of the home.
   static getStubConfig(hass) {
@@ -93,6 +93,7 @@ export class EvChargerCard extends RcCard {
     // Paused (V2C's pause switch on, a status saying so): a car plugged in that the charger holds back.
     const paused = state === "waiting" && ((switchPause && on("switch")) || /paus/.test(evNorm(raw?.state)));
     const session = evKwh(st("energy"));
+    const diag = c.show_diagnostics === false ? null : rcMemo(this._memo, "diag", deps, () => evDiagFind(h, device, e, c.entities || {}));
     return {
       device,
       none: !device || !Object.values(e).some(Boolean),
@@ -137,7 +138,62 @@ export class EvChargerCard extends RcCard {
         ? { id: modeSt.entity_id, state: modeSt.state, options: (modeSt.attributes.options || []).map((o) => [o, h.formatEntityState?.(modeSt, o) || o]) }
         : null,
       settings: this._settingsOf(device, e, dev?.name_by_user || dev?.name || ""),
+      diag: diag ? this._diagOf(diag, raw, state, paused) : [],
     };
+  }
+
+  // The diagnostics rows, `[label key, text, missing]`: the current asked for, allowed and measured, then why the charge
+  // is reduced or held back and when it resumes, as the charger's entities state it. None at all when the charger only
+  // gives the current asked for; else what it does not give reads *Unknown*, never 0.
+  _diagOf(d, status, state, paused) {
+    const h = this._hass;
+    const text = (st) => h.formatEntityState?.(st) || st.state;
+    const of = (id) => (id ? h.states[id] : undefined);
+    const reasonOf = (id) => ({ st: of(id), says: evReason(h, of(id)) });
+    const said = { st: status, says: evReason(h, status) };
+    const held = !!d.pause_switch && h.states[d.pause_switch].state === "on";
+    const more = EV_DIAG_ROLES.slice(1).some((role) => (role === "measured" ? d.measured.length : d[role]));
+    if (!more && !held && !/limit|pause/.test(said.says?.type)) return [];
+    const rows = [];
+    const add = (key, value) => rows.push([key, value ?? this._t("d_unknown"), value == null]);
+    const amp = (v) => this._fmt(v, Number.isInteger(+v.toFixed(1)) ? 0 : 1);
+    const amps = (ids) => {
+      const list = ids.map((id) => evAmps(of(id)));
+      return list.some((v) => v != null) ? `${list.map((v) => (v == null ? "—" : amp(v))).join(" / ")} A` : null;
+    };
+    add("d_requested", amps([d.requested]));
+    add("d_allowed", amps([d.allowed]));
+    add("d_measured", amps(d.measured));
+    // A reason only counts with a car there: the last one can stay in its sensor after the car has left.
+    const waiting = state === "waiting" || state === "error";
+    if (!waiting && state !== "charging") return rows;
+    const explain = (key, { st, says }) => {
+      add(key, says ? (says.type === "none" ? this._t("d_none") : text(st)) : null);
+      if (says?.origin) add("d_origin", this._t(`d_from_${says.origin}`));
+    };
+    // Easee gives both kinds of reason in one sensor: each goes to its row.
+    const shared = d.limit_reason === d.pause_reason;
+    const limit = reasonOf(d.limit_reason);
+    if (d.limit_reason && !(shared && limit.says?.type === "pause")) explain("d_limit", limit);
+    else if (!d.limit_reason && said.says?.type === "limit") explain("d_limit", said);
+    if (!waiting) return rows;
+    const own = reasonOf(d.pause_reason);
+    const stated = own.says && own.says.type !== "none" && !(shared && own.says.type !== "pause");
+    const pause = stated ? own : said.says?.type === "pause" ? said : null;
+    if (pause) explain("d_pause", pause);
+    else if (held) add("d_pause", this._t("d_switch"));
+    else if (paused || /suspend/.test(evNorm(status?.state)) || (d.pause_reason && !shared && !own.says)) add("d_pause", null);
+    const when = pause?.says.when;
+    const condition = of(d.resume_condition);
+    if (d.resume_condition) add("d_when", condition && !rcUnavailable(condition) ? text(condition) : null);
+    else if (when) add("d_when", this._t(`d_when_${when}`));
+    // A time the charger's schedule gives, apart from an estimate.
+    const moment = (value) => evMoment(h, this._lang(), value);
+    const plan = when === "schedule" ? of(d.schedule) : undefined;
+    if (d.resume_time) add("d_resume", moment(of(d.resume_time)?.state));
+    else if (plan?.state === "on") add("d_resume", moment(plan.attributes.schedule_chargeStartTime));
+    if (d.resume_estimate) add("d_estimate", moment(of(d.resume_estimate)?.state));
+    return rows;
   }
 
   // The cars charging here. `battery` is one car's level; `cars` lists several (BMW and Tesla on one wallbox), each
@@ -430,7 +486,7 @@ export class EvChargerCard extends RcCard {
     const banner = c.show_scene !== false && !m.none;
     // Redrawn only when something shown changes: a session energy moving by a few Wh, still 12.4 kWh on screen, must
     // not rebuild the card (and restart the energy flowing along the cable).
-    const parts = [m.none, m.state, m.paused, m.raw, m.name, m.sub, status, m.cars.map((x) => [x.name, Math.round(x.soc)]), m.vehicle, m.color, m.mode, tiles, m.error, m.limit, m.lock, m.switchId, m.startId, m.stopId, this._armLock, m.settings, this._presetsOpen, this._settingsOpen, this._dark(), this._night()];
+    const parts = [m.none, m.state, m.paused, m.raw, m.name, m.sub, status, m.cars.map((x) => [x.name, Math.round(x.soc)]), m.vehicle, m.color, m.mode, tiles, m.error, m.limit, m.lock, m.switchId, m.startId, m.stopId, this._armLock, m.settings, m.diag, this._presetsOpen, this._settingsOpen, this._diagOpen, this._dark(), this._night()];
     if (!this._changed(parts)) return;
     const icon = `<ha-icon icon="${m.none ? "mdi:ev-station" : EV_ICONS[m.state]}"></ha-icon>`;
     const head = banner
@@ -466,7 +522,8 @@ export class EvChargerCard extends RcCard {
 
   _afterGrid() {
     const m = this._items;
-    if (!m || m.none || this._config.show_controls === false) return "";
+    if (!m || m.none) return "";
+    if (this._config.show_controls === false) return this._diagHtml(m);
     const primary = this._primary(m);
     // Paused, the start button resumes.
     const label = primary === "start" && m.paused ? "resume" : primary;
@@ -494,7 +551,7 @@ export class EvChargerCard extends RcCard {
       m.lock && primary !== "unlock"
         ? `<button class="gb act-lock${this._armLock ? " armed" : ""}" data-k="lock" aria-pressed="${m.lock.locked}" title="${rcEsc(this._t(m.lock.locked ? "locked" : "unlocked"))}">${evIcon(EV_SVG[m.lock.locked ? "lock" : "unlock"])}<span>${rcEsc(this._t(this._armLock ? "confirm" : action))}</span></button>`
         : "";
-    return `${btn || step || lock ? `<div class="ctl">${btn}${step}${lock}</div>` : ""}${row}${this._modeHtml(m)}${this._settingsHtml(m)}`;
+    return `${btn || step || lock ? `<div class="ctl">${btn}${step}${lock}</div>` : ""}${row}${this._modeHtml(m)}${this._diagHtml(m)}${this._settingsHtml(m)}`;
   }
 
   // The charge mode (Wattpilot's Default / Eco / Next Trip…) as a row of pills under the controls, the current one lit.
@@ -540,20 +597,35 @@ export class EvChargerCard extends RcCard {
       }
       return `<div class="sr"><span class="sn" title="${rcEsc(s.name)}">${rcEsc(s.name)}</span>${ctl}</div>`;
     };
-    return `<div class="set${open ? " open" : ""}"><button class="sh" data-k="settings" aria-expanded="${open}">${evIcon(EV_SVG.settings)}<span>${rcEsc(this._t("settings"))}</span>${evIcon(EV_SVG.chevron)}</button>${open ? `<div class="sl">${m.settings.map(row).join("")}</div>` : ""}</div>`;
+    return this._foldHtml("set", "settings", open, "", () => m.settings.map(row).join(""));
+  }
+
+  // A section folded under its header: `key` is its icon, its label and its data-k; `hint` shows while it is folded.
+  _foldHtml(cls, key, open, hint, rows) {
+    const aside = hint && !open ? `<span class="dh" title="${rcEsc(hint)}">${rcEsc(hint)}</span>` : "";
+    return `<div class="${cls}${open ? " open" : ""}"><button class="sh" data-k="${key}" aria-expanded="${open}">${evIcon(EV_SVG[key])}<span>${rcEsc(this._t(key))}</span>${aside}${evIcon(EV_SVG.chevron)}</button>${open ? `<div class="sl">${rows()}</div>` : ""}</div>`;
+  }
+
+  // The diagnostics, read-only; folded, the reason stated (if any) shows in the header.
+  _diagHtml(m) {
+    if (!m.diag.length) return "";
+    const why = m.diag.find(([key, , missing]) => (key === "d_limit" || key === "d_pause") && !missing);
+    const row = ([key, value, missing]) => `<div class="sr"><span class="sn">${rcEsc(this._t(key))}</span><span class="dv${missing ? " na" : ""}">${rcEsc(value)}</span></div>`;
+    return this._foldHtml("dia", "diagnostics", !!this._diagOpen, why?.[1], () => m.diag.map(row).join(""));
   }
 
   // The presets row and the settings section fold back on a click elsewhere (as the mini card's zoom), and when the
   // card leaves the page.
   _watchFold() {
     this._foldWatch ??= watchOutside(this, (ev) => {
-      if (!rcOutside(this, ev) || !(this._presetsOpen || this._settingsOpen)) return;
+      if (!rcOutside(this, ev) || !(this._presetsOpen || this._settingsOpen || this._diagOpen)) return;
       this._presetsOpen = false;
       this._settingsOpen = false;
+      this._diagOpen = false;
       this._watchFold();
       this._render();
     });
-    if (this._presetsOpen || this._settingsOpen) this._foldWatch.on();
+    if (this._presetsOpen || this._settingsOpen || this._diagOpen) this._foldWatch.on();
     else this._foldWatch.off();
   }
 
@@ -564,6 +636,7 @@ export class EvChargerCard extends RcCard {
     this._armLock = false;
     this._presetsOpen = false;
     this._settingsOpen = false;
+    this._diagOpen = false;
     this._foldWatch?.off();
   }
 
@@ -642,6 +715,7 @@ export class EvChargerCard extends RcCard {
       }
       rcCall(h, "select", "select_option", { entity_id: m.mode.id, option: b.dataset.o });
     });
+    on('[data-k="diagnostics"]', () => fold("_diagOpen"));
     const set = root.querySelector(".set");
     set?.addEventListener("click", (ev) => {
       const b = ev.target.closest?.("button");
@@ -801,15 +875,19 @@ export class EvChargerCard extends RcCard {
     .ml svg { width: 15px; height: 15px; color: var(--c); }
     .mp { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
     /* The charger's settings, folded under a header row. */
-    .set { margin-top: 10px; border-radius: 12px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+    .set, .dia { margin-top: 10px; border-radius: 12px; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
     .sh { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 12px;
           border-radius: 12px; font-size: 13px; font-weight: 500; color: var(--primary-text-color); }
     .sh svg { flex: none; width: 16px; height: 16px; color: var(--c); }
     .sh span { flex: 1 1 auto; min-width: 0; }
     .sh svg:last-child { color: var(--secondary-text-color); transition: transform .2s; }
-    .set.open .sh svg:last-child { transform: rotate(90deg); }
+    .set.open .sh svg:last-child, .dia.open .sh svg:last-child { transform: rotate(90deg); }
     .sl { display: flex; flex-direction: column; padding: 0 12px 6px; }
     .sr { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); }
+    /* The diagnostics: a label and its value, wrapped rather than cut; what the charger does not give, dimmed. */
+    .dv { flex: 0 1 auto; min-width: 0; max-width: 62%; padding: 4px 0; text-align: right; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; color: var(--primary-text-color); }
+    .dv.na { font-weight: 400; font-style: italic; color: var(--secondary-text-color); }
+    .sh .dh { flex: 0 1 auto; text-align: right; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--secondary-text-color); }
     .sn { flex: 1 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tg { all: unset; box-sizing: border-box; cursor: pointer; flex: none; position: relative; width: 36px; height: 20px; border-radius: 10px;
           background: color-mix(in srgb, var(--secondary-text-color, #727272) 35%, transparent); transition: background .2s; }
