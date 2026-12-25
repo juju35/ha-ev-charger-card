@@ -104,6 +104,7 @@ export default {
     d_unknown: "Nepoznato",
     d_none: "Nije prijavljeno",
     d_switch: "Prekidač za pauzu uključen",
+    d_dynamic: "dinamičko upravljanje uključeno",
     d_from_home: "Raspodela opterećenja u kući",
     d_from_balancing: "Raspodela opterećenja",
     d_from_installation: "Električna instalacija",

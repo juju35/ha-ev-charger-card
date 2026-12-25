@@ -104,6 +104,7 @@ export default {
     d_unknown: "Nieznane",
     d_none: "Nie zgłoszono",
     d_switch: "Przełącznik pauzy włączony",
+    d_dynamic: "sterowanie dynamiczne włączone",
     d_from_home: "Równoważenie obciążenia domu",
     d_from_balancing: "Równoważenie obciążenia",
     d_from_installation: "Instalacja elektryczna",

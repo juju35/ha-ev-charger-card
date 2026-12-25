@@ -7,11 +7,12 @@ import { EV_NO_ERROR, evDeviceEntities, evNorm, evNum } from "./ev-charger.js";
 
 // Per integration, the entity of each diagnostic role: `domain.translation_key`, or a pattern on the entity id. A list
 // for the measured current: one entity per phase. `pause_switch`: a switch that holds the charge back while on.
+// `dynamic_switch`: while it is on, the charger sets the current by itself and the one asked for may not apply.
 // `requested` is the `limit` role unless said here.
 export const EV_DIAG = {
-  v2c: { pause_switch: "switch.paused" },
-  v2c_trydan: { pause_switch: "switch.paused" },
-  v2c_cloud: { measured: ["sensor.intensity_l1", "sensor.intensity_l2", "sensor.intensity_l3"], pause_switch: "switch.charging_pause" },
+  v2c: { pause_switch: "switch.paused", dynamic_switch: "switch.dynamic" },
+  v2c_trydan: { pause_switch: "switch.paused", dynamic_switch: "switch.dynamic" },
+  v2c_cloud: { measured: ["sensor.intensity_l1", "sensor.intensity_l2", "sensor.intensity_l3"], pause_switch: "switch.charging_pause", dynamic_switch: "switch.dynamic_mode" },
   // All off by default but the status. Output limit: the current signalled to the car; one sensor holds both reasons.
   easee: {
     requested: "sensor.dynamic_charger_limit", allowed: "sensor.output_limit", measured: ["sensor.current"],
@@ -133,6 +134,27 @@ export const evAmps = (st) => {
   return v != null && st.attributes.unit_of_measurement === "mA" ? v / 1000 : v;
 };
 
+// Milliseconds a time zone is ahead of UTC at a given time.
+export const evZoneOffset = (ms, timeZone) => {
+  const p = {};
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+  for (const { type, value } of parts.formatToParts(new Date(ms))) p[type] = Number(value);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
+};
+
+// A date and time as text, in ms (NaN when it is none). Without an offset it is Home Assistant's time, not the browser's.
+export const evParseDate = (text, timeZone) => {
+  const iso = text.replace(" ", "T");
+  if (!timeZone || /(Z|[+-]\d\d:?\d\d)$/i.test(iso)) return Date.parse(iso);
+  const utc = Date.parse(`${iso}Z`);
+  if (!Number.isFinite(utc)) return utc;
+  try {
+    return utc - evZoneOffset(utc - evZoneOffset(utc, timeZone), timeZone);
+  } catch {
+    return Date.parse(iso);
+  }
+};
+
 // A moment as the charger gives it: a date and time in the user's format (null once past: the charge did not resume
 // then), *22:00:00* as *22:00*, any other text (Ohme's slots) as it is.
 export const evMoment = (hass, lang, raw) => {
@@ -140,8 +162,8 @@ export const evMoment = (hass, lang, raw) => {
   if (!text || text === "unknown" || text === "unavailable") return null;
   if (/^\d{1,2}:\d{2}:\d{2}$/.test(text)) return text.slice(0, -3);
   if (!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(text)) return text;
-  const at = new Date(text.replace(" ", "T"));
-  if (!(at.getTime() > Date.now())) return null;
+  const at = evParseDate(text, hass.config?.time_zone);
+  if (!(at > Date.now())) return null;
   const { time_format: format, time_zone: zone } = hass.locale || {};
   return new Intl.DateTimeFormat(lang, {
     weekday: "short",

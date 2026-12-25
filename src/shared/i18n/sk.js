@@ -104,6 +104,7 @@ export default {
     d_unknown: "Neznáme",
     d_none: "Žiadne nehlásené",
     d_switch: "Prepínač pauzy zapnutý",
+    d_dynamic: "dynamické riadenie zapnuté",
     d_from_home: "Vyvažovanie záťaže domu",
     d_from_balancing: "Vyvažovanie záťaže",
     d_from_installation: "Elektrická inštalácia",

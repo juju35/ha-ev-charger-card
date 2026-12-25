@@ -104,6 +104,7 @@ export default {
     d_unknown: "Okänt",
     d_none: "Ingen rapporterad",
     d_switch: "Pausbrytaren är på",
+    d_dynamic: "dynamisk styrning på",
     d_from_home: "Husets lastbalansering",
     d_from_balancing: "Lastbalansering",
     d_from_installation: "Elinstallation",

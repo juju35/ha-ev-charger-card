@@ -104,6 +104,7 @@ export default {
     d_unknown: "Neznano",
     d_none: "Ni sporočeno",
     d_switch: "Stikalo za premor vklopljeno",
+    d_dynamic: "dinamično krmiljenje vklopljeno",
     d_from_home: "Uravnavanje obremenitve doma",
     d_from_balancing: "Uravnavanje obremenitve",
     d_from_installation: "Električna napeljava",

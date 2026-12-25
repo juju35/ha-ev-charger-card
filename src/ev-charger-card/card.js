@@ -152,8 +152,9 @@ export class EvChargerCard extends RcCard {
     const reasonOf = (id) => ({ st: of(id), says: evReason(h, of(id)) });
     const said = { st: status, says: evReason(h, status) };
     const held = !!d.pause_switch && h.states[d.pause_switch].state === "on";
+    const dynamic = of(d.dynamic_switch)?.state === "on";
     const more = EV_DIAG_ROLES.slice(1).some((role) => (role === "measured" ? d.measured.length : d[role]));
-    if (!more && !held && !/limit|pause/.test(said.says?.type)) return [];
+    if (!more && !held && !dynamic && !/limit|pause/.test(said.says?.type)) return [];
     const rows = [];
     const add = (key, value) => rows.push([key, value ?? this._t("d_unknown"), value == null]);
     const amp = (v) => this._fmt(v, Number.isInteger(+v.toFixed(1)) ? 0 : 1);
@@ -161,7 +162,8 @@ export class EvChargerCard extends RcCard {
       const list = ids.map((id) => evAmps(of(id)));
       return list.some((v) => v != null) ? `${list.map((v) => (v == null ? "—" : amp(v))).join(" / ")} A` : null;
     };
-    add("d_requested", amps([d.requested]));
+    const requested = amps([d.requested]);
+    add("d_requested", requested && dynamic ? `${requested} · ${this._t("d_dynamic")}` : requested);
     add("d_allowed", amps([d.allowed]));
     add("d_measured", amps(d.measured));
     // A reason only counts with a car there: the last one can stay in its sensor after the car has left.

@@ -104,6 +104,7 @@ export default {
     d_unknown: "Unbekannt",
     d_none: "Keine gemeldet",
     d_switch: "Pausenschalter ein",
+    d_dynamic: "dynamische Regelung aktiv",
     d_from_home: "Lastmanagement des Hauses",
     d_from_balancing: "Lastmanagement",
     d_from_installation: "Elektroinstallation",

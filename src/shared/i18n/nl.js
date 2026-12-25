@@ -104,6 +104,7 @@ export default {
     d_unknown: "Onbekend",
     d_none: "Geen gemeld",
     d_switch: "Pauzeschakelaar aan",
+    d_dynamic: "dynamische regeling aan",
     d_from_home: "Loadbalancing van de woning",
     d_from_balancing: "Loadbalancing",
     d_from_installation: "Elektrische installatie",

@@ -951,6 +951,12 @@ test("diagnostics: V2C gives the setpoint and its pause switch; a missing curren
   ];
   assert.deepEqual(diagOf("v2c", v2c("off")).rows, {}, "nothing more than the limit already shown");
   assert.deepEqual(diagOf("v2c", v2c("on")).rows, { d_requested: "16 A", d_allowed: "Unknown", d_measured: "Unknown", d_pause: "Pause switch on" });
+  // The dynamic control on: the setpoint may not be the current applied, and the row says so.
+  for (const [platform, key] of [["v2c", "dynamic"], ["v2c_trydan", "dynamic"], ["v2c_cloud", "dynamic_mode"]]) {
+    const dynamic = (state) => diagOf(platform, [...v2c("off"), ["switch.trydan_dynamic", key, state, {}]]).rows;
+    assert.equal(dynamic("on").d_requested, "16 A · dynamic control on", platform);
+    assert.ok(!/dynamic/.test(dynamic("off").d_requested ?? ""), platform);
+  }
   const cloud = (l1, l2, l3) => diagOf("v2c_cloud", [
     ["sensor.trydan_charging_state", "charge_state", "Charging", { friendly_name: "Trydan Charging state" }],
     ["sensor.trydan_charging_power", "charge_power", "3600", W],
@@ -963,6 +969,12 @@ test("diagnostics: V2C gives the setpoint and its pause switch; a missing curren
   assert.equal(cloud("15.6", "unknown", "0").d_measured, "15.6 / — / 0 A");
   // Cloud only: the phase currents are unavailable.
   assert.deepEqual(cloud("unavailable", "unavailable", "unavailable"), { d_requested: "16 A", d_allowed: "Unknown", d_measured: "Unknown" });
+});
+
+test("diagnostics: a time without an offset is in Home Assistant's time zone, not the browser's", () => {
+  const show = (text) => ev.evMoment({ config: { time_zone: "Asia/Tokyo" }, locale: { time_format: "24", time_zone: "server" } }, "en", text);
+  assert.match(show("2099-12-25 18:00:00"), /18:00/);
+  assert.match(show("2099-12-25T18:00:00+00:00"), /03:00/);
 });
 
 test("diagnostics: `entities` sets any role, its text escaped; a scheduled time apart from an estimate, a past one unknown", () => {

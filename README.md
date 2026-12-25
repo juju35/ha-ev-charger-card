@@ -103,7 +103,7 @@ What each integration gives to the diagnostics section, by its own entities. It 
 
 ¹ Disabled by default: enable the entity in Home Assistant.
 
-A V2C charger gives neither the current its dynamic control allows, nor why or until when it holds a charge back. The requested current is its *Intensity* setpoint, which V2C applies while the dynamic control is off. An entity of your own (a template sensor, a helper) can fill any role:
+A V2C charger gives neither the current its dynamic control allows, nor why or until when it holds a charge back. The requested current is its *Intensity* setpoint, which V2C applies while the dynamic control is off: while its switch is on, the row says *dynamic control on* beside the setpoint. An entity of your own (a template sensor, a helper) can fill any role:
 
 ```yaml
 type: custom:ev-charger-card

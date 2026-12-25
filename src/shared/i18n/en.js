@@ -104,6 +104,7 @@ export default {
     d_unknown: "Unknown",
     d_none: "None reported",
     d_switch: "Pause switch on",
+    d_dynamic: "dynamic control on",
     d_from_home: "Home load balancing",
     d_from_balancing: "Load balancing",
     d_from_installation: "Electrical installation",

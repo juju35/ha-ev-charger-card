@@ -104,6 +104,7 @@ export default {
     d_unknown: "Inconnu",
     d_none: "Aucune signalée",
     d_switch: "Interrupteur de pause activé",
+    d_dynamic: "contrôle dynamique activé",
     d_from_home: "Délestage domestique",
     d_from_balancing: "Répartition de charge",
     d_from_installation: "Installation électrique",

@@ -104,6 +104,7 @@ export default {
     d_unknown: "Nezināms",
     d_none: "Nav ziņots",
     d_switch: "Pauzes slēdzis ieslēgts",
+    d_dynamic: "dinamiskā vadība ieslēgta",
     d_from_home: "Mājas slodzes balansēšana",
     d_from_balancing: "Slodzes balansēšana",
     d_from_installation: "Elektroinstalācija",

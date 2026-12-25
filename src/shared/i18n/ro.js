@@ -104,6 +104,7 @@ export default {
     d_unknown: "Necunoscut",
     d_none: "Niciuna raportată",
     d_switch: "Comutator de pauză pornit",
+    d_dynamic: "control dinamic activat",
     d_from_home: "Echilibrarea sarcinii locuinței",
     d_from_balancing: "Echilibrarea sarcinii",
     d_from_installation: "Instalația electrică",

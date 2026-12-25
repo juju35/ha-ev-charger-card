@@ -104,6 +104,7 @@ export default {
     d_unknown: "Ukendt",
     d_none: "Ingen rapporteret",
     d_switch: "Pausekontakt tændt",
+    d_dynamic: "dynamisk styring slået til",
     d_from_home: "Husets belastningsstyring",
     d_from_balancing: "Belastningsstyring",
     d_from_installation: "Elinstallation",

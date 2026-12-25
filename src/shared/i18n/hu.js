@@ -104,6 +104,7 @@ export default {
     d_unknown: "Ismeretlen",
     d_none: "Nincs jelentve",
     d_switch: "Szünet kapcsoló bekapcsolva",
+    d_dynamic: "dinamikus szabályozás bekapcsolva",
     d_from_home: "Otthoni terheléselosztás",
     d_from_balancing: "Terheléselosztás",
     d_from_installation: "Elektromos hálózat",
