@@ -67,7 +67,7 @@ export const setup = (s) => {
       language: "en",
       locale: { language: "en" },
       themes: { darkMode: s.theme === "dark" },
-      ...(s.diag && { formatEntityState: (state, value = state.state) => DIAG_TEXT[value] ?? value }),
+      ...(s.diag && { stateText: DIAG_TEXT }),
     },
     config: { device: "charger", battery: "sensor.car_battery", ...s.config },
     open: s.open,
