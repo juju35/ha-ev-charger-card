@@ -12,8 +12,30 @@ const SCENES = {
   error: { status: "error", power: "0", soc: "54", time: "0.4", energy: "3.1", cost: "0.60", error: "Earth fault", limit: "16" },
 };
 
+// `diag`: the charger's diagnostic sensors, Easee's (its translation keys and states).
+const DIAG = {
+  limited: { status: "charging", power: "3.6", allowed: "16", measured: "15.6", reason: "limited_by_equalizer", schedule: "off" },
+  paused: { status: "awaiting_scheduled_start", power: "0", allowed: "0", measured: "0", reason: "pending_schedule", schedule: "on" },
+};
+const DIAG_TEXT = { limited_by_equalizer: "Limited by Equalizer", pending_schedule: "Pending schedule", awaiting_scheduled_start: "Waiting for scheduled start" };
+const DIAG_KEYS = {
+  "sensor.garage_output_limit": "output_limit",
+  "sensor.garage_current": "current",
+  "sensor.garage_reason_for_no_current": "easee_reason_no_current",
+  "switch.garage_basic_schedule": "basic_schedule",
+};
+const diagStates = (d) => {
+  const amps = { device_class: "current", unit_of_measurement: "A" };
+  return {
+    "sensor.garage_output_limit": st("sensor.garage_output_limit", d.allowed, { ...amps, friendly_name: "Wallbox Output limit" }),
+    "sensor.garage_current": st("sensor.garage_current", d.measured, { ...amps, friendly_name: "Wallbox Current" }),
+    "sensor.garage_reason_for_no_current": st("sensor.garage_reason_for_no_current", d.reason, { device_class: "easee__reason_no_current", friendly_name: "Wallbox Reason for no current" }),
+    "switch.garage_basic_schedule": st("switch.garage_basic_schedule", d.schedule, { schedule_chargeStartTime: "22:00", friendly_name: "Wallbox Basic schedule" }),
+  };
+};
+
 export const setup = (s) => {
-  const v = SCENES[s.scene];
+  const v = { ...SCENES[s.scene], ...DIAG[s.diag] };
   const states = {
     "sensor.garage_status": st("sensor.garage_status", v.status, { friendly_name: "Wallbox Status" }),
     "sensor.garage_power": st("sensor.garage_power", v.power, { device_class: "power", unit_of_measurement: "kW" }),
@@ -27,6 +49,7 @@ export const setup = (s) => {
     "sensor.garage_session_cost": st("sensor.garage_session_cost", v.cost, { device_class: "monetary", unit_of_measurement: "€", friendly_name: "Wallbox Session cost" }),
     "sensor.car_battery": st("sensor.car_battery", v.soc, { device_class: "battery", unit_of_measurement: "%" }),
     ...(s.cars && { "sensor.car2_battery": st("sensor.car2_battery", "45", { device_class: "battery", unit_of_measurement: "%" }) }),
+    ...(s.diag && diagStates(DIAG[s.diag])),
     ...(s.settings && {
       "switch.garage_dynamic_charging": st("switch.garage_dynamic_charging", "on", { friendly_name: "Wallbox Dynamic charging" }),
       "switch.garage_schedule": st("switch.garage_schedule", "off", { friendly_name: "Wallbox Schedule" }),
@@ -34,7 +57,7 @@ export const setup = (s) => {
       "number.garage_minimum_current": st("number.garage_minimum_current", "6", { unit_of_measurement: "A", min: 6, max: 16, step: 1, friendly_name: "Wallbox Minimum current" }),
     }),
   };
-  const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: id.startsWith("sensor.car") ? "car" : "charger", platform: "easee" }]));
+  const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: id.startsWith("sensor.car") ? "car" : "charger", platform: "easee", ...(DIAG_KEYS[id] && { translation_key: DIAG_KEYS[id] }) }]));
   return {
     hass: {
       states,
@@ -44,6 +67,7 @@ export const setup = (s) => {
       language: "en",
       locale: { language: "en" },
       themes: { darkMode: s.theme === "dark" },
+      ...(s.diag && { stateText: DIAG_TEXT }),
     },
     config: { device: "charger", battery: "sensor.car_battery", ...s.config },
     open: s.open,

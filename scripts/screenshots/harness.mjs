@@ -106,6 +106,8 @@ export const mountCard = (page, { tag, hass, config, dark = false, open = null }
         themes: { darkMode: dark },
         callService: async () => {},
         ...(window.__ws ? { callWS: window.__ws } : {}),
+        // A function cannot be passed to the page: the mock gives the translated states as a table.
+        ...(hass.stateText ? { formatEntityState: (st, value = st.state) => hass.stateText[value] ?? value } : {}),
       };
       document.getElementById("root").appendChild(el);
       // A mouse click (detail 1), not a keyboard one: no focus ring left in the shot.

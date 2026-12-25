@@ -875,3 +875,144 @@ test("the editor sets its schema and labels again once the language's translatio
     for (const [i, t] of tables.entries()) Object.assign(t.fr, saved[i]);
   }
 });
+
+// The diagnostics rows of a charger given as [entity_id, translation_key, state, attributes], label → text.
+const diagOf = (platform, rows, config = {}) => {
+  const card = make("ev-charger-card", { device: "trydan", ...config }, v2cHass(platform, rows));
+  return { card, rows: Object.fromEntries(json(card._items.diag.map(([key, text]) => [key, text]))) };
+};
+const AMP = { device_class: "current", unit_of_measurement: "A" };
+const easee = (status, reason, { allowed = "16", measured = "15.6", schedule = "off" } = {}) => [
+  ["sensor.easee_status", "easee_status", status, { friendly_name: "Easee Status" }],
+  ["sensor.easee_power", "power", status === "charging" ? "3.6" : "0", { device_class: "power", unit_of_measurement: "kW" }],
+  ["sensor.easee_dynamic_charger_limit", "dynamic_charger_limit", "32", AMP],
+  ["sensor.easee_output_limit", "output_limit", allowed, AMP],
+  ["sensor.easee_current", "current", measured, AMP],
+  ["sensor.easee_reason_for_no_current", "easee_reason_no_current", reason, { device_class: "easee__reason_no_current" }],
+  ["switch.easee_basic_schedule", "basic_schedule", schedule, { schedule_chargeStartTime: "22:00" }],
+];
+
+test("diagnostics: a charge limited, its origin only when the reason names it (#43)", () => {
+  assert.deepEqual(diagOf("easee", easee("charging", "limited_by_equalizer")).rows, {
+    d_requested: "32 A", d_allowed: "16 A", d_measured: "15.6 A", d_limit: "limited_by_equalizer", d_origin: "Home load balancing",
+  });
+  // Requested over measured, no reason: the figures alone.
+  const ok = diagOf("easee", easee("charging", "ok")).rows;
+  assert.equal(ok.d_limit, "None reported");
+  assert.equal(ok.d_origin, undefined);
+  assert.equal(diagOf("easee", easee("charging", "limited_by_local_adjustment")).rows.d_origin, undefined);
+  // The vehicle's own limit, in Peblar's words (its library: "the internal power limit of the vehicle").
+  const peblar = (source) => diagOf("peblar", [
+    ["sensor.peblar_state", "cp_state", "charging", { device_class: "enum", friendly_name: "Peblar State" }],
+    ["sensor.peblar_limit_source", "charge_current_limit_source", source, { device_class: "enum" }],
+    ["sensor.peblar_current", undefined, "30000", { device_class: "current", unit_of_measurement: "mA" }],
+    ["sensor.peblar_current_phase_1", "current_phase_1", "10000", { device_class: "current", unit_of_measurement: "mA" }],
+    ["number.peblar_charge_limit", "charge_current_limit", "16", A],
+  ]).rows;
+  assert.deepEqual(peblar("internal_power_limit"), { d_requested: "16 A", d_allowed: "Unknown", d_measured: "10 A", d_limit: "internal_power_limit", d_origin: "Vehicle" });
+  assert.equal(peblar("power_factor").d_origin, undefined);
+});
+
+test("diagnostics: a suspension, what it waits for and the time of the schedule (#43)", () => {
+  const { rows } = diagOf("easee", easee("awaiting_scheduled_start", "pending_schedule", { allowed: "0", measured: "0", schedule: "on" }));
+  assert.deepEqual(rows, {
+    d_requested: "32 A", d_allowed: "0 A", d_measured: "0 A", d_pause: "pending_schedule", d_origin: "Schedule", d_when: "When the schedule allows it", d_resume: "22:00",
+  });
+  // A schedule off gives no time; the start time is no answer to a suspension by the load balancing.
+  assert.equal(diagOf("easee", easee("awaiting_scheduled_start", "pending_schedule")).rows.d_resume, undefined);
+  const home = diagOf("easee", easee("paused_due_to_equalizer", "unknown", { schedule: "on" })).rows;
+  assert.deepEqual([home.d_pause, home.d_origin, home.d_when, home.d_resume], ["paused_due_to_equalizer", "Home load balancing", "When enough current is available", undefined]);
+  // Once the car has left, its last reason stays out.
+  assert.deepEqual(Object.keys(diagOf("easee", easee("disconnected", "limited_by_equalizer")).rows), ["d_requested", "d_allowed", "d_measured"]);
+});
+
+test("diagnostics: the status alone states a suspension (Wallbox, OCPP), the go-e reason of a running charge is none", () => {
+  const wallbox = (status) => diagOf("wallbox", [["sensor.w_status_description", "status_description", status, { friendly_name: "Status description" }], ["number.w_max", "maximum_charging_current", "16", A]]).rows;
+  assert.deepEqual(wallbox("Waiting in queue by Power Boost"), {
+    d_requested: "16 A", d_allowed: "Unknown", d_measured: "Unknown", d_pause: "Waiting in queue by Power Boost", d_origin: "Home load balancing", d_when: "When enough current is available",
+  });
+  assert.deepEqual(wallbox("Paused"), {}, "a pause without a reason adds nothing");
+  assert.deepEqual(wallbox("Charging"), {});
+  const ocpp = (status) => diagOf("ocpp", [["sensor.cp_status_connector", undefined, status, { friendly_name: "Status Connector" }], ["sensor.cp_current_offered", undefined, "10", AMP]]).rows;
+  assert.deepEqual([ocpp("SuspendedEV").d_origin, ocpp("SuspendedEVSE").d_origin, ocpp("SuspendedEVSE").d_allowed], ["Vehicle", "Charger", "10 A"]);
+  const watt = (reason) => diagOf("wattpilot", [["sensor.wattpilot_carconnected", undefined, "ready", { friendly_name: "carConnected" }], ["sensor.wattpilot_chargingreason", undefined, reason]]).rows;
+  assert.deepEqual([watt("NotChargingBecauseLoadManagementDoesntWant").d_origin, watt("ChargingBecauseFallbackDefault").d_pause], ["Load balancing", undefined]);
+  const goe = (reason) => diagOf("goecharger_api2", [["sensor.goe_1_car_value", "car_value", "Wait for car", { friendly_name: "Car state" }], ["sensor.goe_1_modelstatus_value", "modelstatus_value", reason]]).rows;
+  assert.equal(goe("Not charging because of load management doesn't want").d_origin, "Load balancing");
+  assert.equal(goe("Nicht laden, weil vom Lastmanagement abgelehnt").d_pause, "Nicht laden, weil vom Lastmanagement abgelehnt");
+});
+
+test("diagnostics: V2C gives the setpoint and its pause switch; a missing current is unknown, not 0, nor worked out from the power", () => {
+  const v2c = (paused) => [
+    ["binary_sensor.trydan_connected", "connected", "on", { device_class: "plug" }],
+    ["sensor.trydan_charge_power", "charge_power", paused === "on" ? "0" : "3600", W],
+    ["number.trydan_intensity", "intensity", "16", A],
+    ["switch.trydan_pause_session", "paused", paused, { friendly_name: "Trydan Pause session" }],
+  ];
+  assert.deepEqual(diagOf("v2c", v2c("off")).rows, {}, "nothing more than the limit already shown");
+  assert.deepEqual(diagOf("v2c", v2c("on")).rows, { d_requested: "16 A", d_allowed: "Unknown", d_measured: "Unknown", d_pause: "Pause switch on" });
+  // The dynamic control on: the setpoint may not be the current applied, and the row says so.
+  for (const [platform, key] of [["v2c", "dynamic"], ["v2c_trydan", "dynamic"], ["v2c_cloud", "dynamic_mode"]]) {
+    const dynamic = (state) => diagOf(platform, [...v2c("off"), ["switch.trydan_dynamic", key, state, {}]]).rows;
+    assert.equal(dynamic("on").d_requested, "16 A · dynamic control on", platform);
+    assert.ok(!/dynamic/.test(dynamic("off").d_requested ?? ""), platform);
+  }
+  const cloud = (l1, l2, l3) => diagOf("v2c_cloud", [
+    ["sensor.trydan_charging_state", "charge_state", "Charging", { friendly_name: "Trydan Charging state" }],
+    ["sensor.trydan_charging_power", "charge_power", "3600", W],
+    ["sensor.trydan_phase_1_current", "intensity_l1", l1, AMP],
+    ["sensor.trydan_phase_2_current", "intensity_l2", l2, AMP],
+    ["sensor.trydan_phase_3_current", "intensity_l3", l3, AMP],
+    ["number.trydan_current_intensity", "current_intensity", "16", A],
+  ]).rows;
+  assert.equal(cloud("15.6", "0", "0").d_measured, "15.6 / 0 / 0 A");
+  assert.equal(cloud("15.6", "unknown", "0").d_measured, "15.6 / — / 0 A");
+  // Cloud only: the phase currents are unavailable.
+  assert.deepEqual(cloud("unavailable", "unavailable", "unavailable"), { d_requested: "16 A", d_allowed: "Unknown", d_measured: "Unknown" });
+});
+
+test("diagnostics: a time without an offset is in Home Assistant's time zone, not the browser's", () => {
+  const show = (text) => ev.evMoment({ config: { time_zone: "Asia/Tokyo" }, locale: { time_format: "24", time_zone: "server" } }, "en", text);
+  assert.match(show("2099-12-25 18:00:00"), /18:00/);
+  assert.match(show("2099-12-25T18:00:00+00:00"), /03:00/);
+});
+
+test("diagnostics: `entities` sets any role, its text escaped; a scheduled time apart from an estimate, a past one unknown", () => {
+  const h = v2cHass("v2c", [["binary_sensor.t_connected", "connected", "on", { device_class: "plug" }], ["number.t_intensity", "intensity", "16", A], ["switch.t_paused", "paused", "on", { friendly_name: "Pause session" }]]);
+  Object.assign(h.states, {
+    "sensor.meter": st("sensor.meter", "9.8", AMP),
+    "sensor.why": st("sensor.why", "<b>Peak</b>"),
+    "input_text.when": st("input_text.when", "House under 6 kW"),
+    "input_datetime.start": st("input_datetime.start", "22:30:00"),
+    "sensor.estimate": st("sensor.estimate", "2020-01-01T10:00:00+00:00", { device_class: "timestamp" }),
+  });
+  const entities = { measured: "sensor.meter", pause_reason: "sensor.why", resume_condition: "input_text.when", resume_time: "input_datetime.start", resume_estimate: "sensor.estimate" };
+  const card = make("ev-charger-card", { device: "trydan", entities, show_controls: false }, h);
+  assert.deepEqual(json(card._items.diag), [
+    ["d_requested", "16 A", false], ["d_allowed", "Unknown", true], ["d_measured", "9.8 A", false], ["d_pause", "<b>Peak</b>", false],
+    ["d_when", "House under 6 kW", false], ["d_resume", "22:30", false], ["d_estimate", "Unknown", true],
+  ]);
+  // Folded, the reason in the header; unfolded, read-only rows, `show_controls: false` or not.
+  assert.match(card.shadowRoot.innerHTML, /data-k="diagnostics" aria-expanded="false"[\s\S]*&lt;b&gt;Peak&lt;\/b&gt;/);
+  click(card, '[data-k="diagnostics"]');
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /aria-expanded="true"[\s\S]*Scheduled resume<\/span><span class="dv">22:30<[\s\S]*Estimated resume<\/span><span class="dv na">Unknown</);
+  assert.doesNotMatch(html, /<b>Peak/);
+  assert.doesNotMatch(html.slice(html.indexOf('class="sl"')), /<button|<select/);
+  assert.deepEqual(json(make("ev-charger-card", { device: "trydan", entities, show_diagnostics: false }, h)._items.diag), []);
+  // A pause goes in the folded header before a limit, "None reported" never does.
+  h.states["sensor.limit"] = st("sensor.limit", "none");
+  const both = make("ev-charger-card", { device: "trydan", entities: { ...entities, limit_reason: "sensor.limit" } }, h);
+  assert.match(both.shadowRoot.innerHTML, /<span class="dh"[^>]*>&lt;b&gt;Peak/);
+  const none = make("ev-charger-card", { device: "trydan", entities: { limit_reason: "sensor.limit" } }, { ...h, states: { ...h.states, "switch.t_paused": { ...h.states["switch.t_paused"], state: "off" } } });
+  assert.match(none.shadowRoot.innerHTML, /data-k="diagnostics"/);
+  assert.doesNotMatch(none.shadowRoot.innerHTML, /class="dh"/);
+  // The mini card, zoomed in, has it too.
+  const mini = make("ev-charger-mini-card", { device: "trydan", entities }, h);
+  assert.doesNotMatch(mini.shadowRoot.innerHTML, /data-k="diagnostics"/);
+  mini._zoomed = true;
+  mini._sig = null;
+  mini._render();
+  assert.match(mini.shadowRoot.innerHTML, /data-k="diagnostics"/);
+  assert.doesNotMatch(make("ev-charger-card", { device: "charger" }).shadowRoot.innerHTML, /data-k="diagnostics"/, "a charger with nothing more to say renders as before");
+});

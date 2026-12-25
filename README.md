@@ -55,8 +55,9 @@ The cards share the look of the other ha-* cards (header with a status pill, tin
 - **Five states**, from the charger's own status in the integration's words (*charging*, *awaiting_start*, *Paused by user*, *connected_finished*, *disconnected*…): **charging** (blue, energy flowing along the cable, the LED ring breathing), **plugged in** (amber), **charged** (green), **no car** (grey, the cable hanging from the wallbox), **error** (red, the charger's error under the illustration); *offline* when the charger cannot report. Without a status sensor, the power and the plug sensor tell. The plug sensor (a `plug` binary sensor, or a sensor whose own name says a car or cable is connected, like the Wattpilot's *carConnected* — never a cloud, network or error sensor) also wins over the status: no car plugged in is shown as **no car**, even when the status still reads waiting or charged; a text it does not understand changes nothing
 - **Three tiles**, the ones that matter in each state among what the charger reports: the session's energy, time and cost while charging or charged; the current limit, the last session and the lifetime total when a car waits or none is plugged in
 - **Controls**: **Pause** while charging and **Start** when a car waits (the charger's start / stop buttons, or its charging switch), **Unlock cable** once charged, the **current limit** in steps of the number entity (− 32 A +, within its range), and the **lock**: the cable's when the lock is named after the cable (Easee), else the whole charger's (Wallbox), which is never unlocked on its own once charged; the **charge mode** (Wattpilot's *Default / Eco / Next Trip*, zappi's *Fast / Eco / Eco+*…) as a row of pills
+- **Diagnostics** (read-only, folded under the controls, the reason stated in its header): the current requested, allowed and measured, what limits the charge and where that comes from, why it is suspended and when it resumes — only what the charger's integration states (see [Diagnostics](#diagnostics)); what it does not give reads *Unknown*, never 0 A
 - A tap on the illustration opens the charger's status dialog
-- `show_scene: false` gives a classic header (name and state pill) over the tiles and controls; `animations: false` stops the flow and the breathing (also when the system asks for reduced motion); `show_controls: false` leaves the card read-only
+- `show_scene: false` gives a classic header (name and state pill) over the tiles and controls; `animations: false` stops the flow and the breathing (also when the system asks for reduced motion); `show_controls: false` leaves the card read-only (the diagnostics stay; `show_diagnostics: false` hides them)
 
 ### EV charger mini
 
@@ -79,6 +80,42 @@ The card reads what the charger's device exposes, by device class, unit and doma
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/images/ocpp.svg" alt="Open Charge Alliance (OCPP)" height="20"> | [OCPP](https://github.com/lbbrhzn/ocpp) (Marketplace) | Any OCPP charger: Alfen, ABB, Schneider Electric… |
 | | [Fronius Wattpilot](https://github.com/mk-maddin/wattpilot-HA) (Marketplace) | Fronius Wattpilot Home, Flex |
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/images/go-e.svg" alt="go-e" height="17">&nbsp;<img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/images/alfen.svg" alt="Alfen" height="17"> | go-e, Alfen and other charger integrations | Their chargers |
+
+### Diagnostics
+
+What each integration gives to the diagnostics section, by its own entities. It shows only when there is more to say than the requested current, and never guesses: a measured current below the requested one is shown as two figures, not as a cause, and a missing measured current is not worked out from the power.
+
+| Integration | Allowed current | Measured current | Reason stated | Resume time |
+|---|---|---|---|---|
+| Easee | *Output limit* ¹ | *Current* ¹ (the highest phase) | *Reason for no current* ¹, and the status (*Paused due to Equalizer*, *Waiting for load balancing*…) | Start time of the *Basic schedule* ¹ |
+| Peblar | — | *Current phase 1 / 2 / 3* ¹ | *Limit source* | — |
+| Zaptec | *Allocated charge current* | *Current phase 1 / 2 / 3* | — | — |
+| go-e (*goecharger_api2*) | *Maximum allowed current* | *Current L1 / L2 / L3* | *Status* | — |
+| go-e (*goecharger*) | *Allowed current* | Current of each phase | *Charging reason* | — |
+| Fronius Wattpilot | — | — | *ChargingReason* | — |
+| Wallbox | — | — | The status (*Waiting in queue by Power Boost*, *Scheduled*, *Waiting for car demand*…) | — |
+| Ohme | — | *Current* | The status (*Pending approval*) | *Charge slots* |
+| Tesla Wall Connector | — | *Vehicle current* | The status (*Charging (reduced)*) | — |
+| OCPP | *Current Offered* | *Current Import* | The connector's status (*SuspendedEV*: the vehicle, *SuspendedEVSE*: the charger) | — |
+| myenergi | — | — | *Status detailed* (*Waiting for surplus*, *Waiting for EV*…) | — |
+| V2C Cloud | — | *Phase 1 / 2 / 3 current* (local network only) | Only that its pause switch is on | — |
+| V2C (built in), V2C Trydan | — | — | Only that their pause switch is on | — |
+
+¹ Disabled by default: enable the entity in Home Assistant.
+
+A V2C charger gives neither the current its dynamic control allows, nor why or until when it holds a charge back. The requested current is its *Intensity* setpoint, which V2C applies while the dynamic control is off: while its switch is on, the row says *dynamic control on* beside the setpoint. An entity of your own (a template sensor, a helper) can fill any role:
+
+```yaml
+type: custom:ev-charger-card
+device: 3f2a…
+entities:
+  measured: [sensor.em_ev_l1_current, sensor.em_ev_l2_current, sensor.em_ev_l3_current]  # or a single sensor
+  limit_reason: sensor.ev_limit_reason            # its text is shown as it is
+  pause_reason: input_text.ev_pause_reason
+  resume_condition: input_text.ev_resume_condition
+  resume_time: input_datetime.ev_off_peak_start   # a schedule: "Scheduled resume"
+  resume_estimate: sensor.ev_resume_estimate      # a guess: "Estimated resume"
+```
 
 When the card picks the wrong entity for a role, or misses one, set it in `entities` (see [Configuration](#configuration)) and open an issue with the charger's entities so that the discovery learns it.
 
@@ -180,10 +217,11 @@ entities:
 | `show_mode` | both | `true` | **YAML only.** The charge mode row under the controls (hidden with `show_controls: false` too) |
 | `current_presets` | both | `[6, 10, 13, 16, 20, 25, 32]` | **YAML only.** The currents (A) offered by a tap on the limit between − and +, those within the limit's range; `false`: none |
 | `show_settings` | both | `true` | The charger's own settings (dynamic control, schedule, charge mode…), folded under the controls |
+| `show_diagnostics` | both | `true` | The diagnostics section, when the charger gives something to show (see [Diagnostics](#diagnostics)) |
 | `settings` | both | the device's switches, selects and numbers no role uses | **YAML only.** The entities of the settings section, in this order |
 | `max_power` | mini | `7.4` | The power (kW) of a full ring when the car's battery level is unknown |
 | `zoom` | mini | `true` | The zoom button |
-| `entities` | both | — | In the editor's *Advanced* section (as YAML): the entity of a role, over the discovery — `status`, `plug`, `charging`, `power`, `energy`, `total`, `limit`, `current`, `phases`, `switch`, `start`, `stop`, `lock`, `cost`, `duration`, `error`, `battery`, `mode` |
+| `entities` | both | — | In the editor's *Advanced* section (as YAML): the entity of a role, over the discovery — `status`, `plug`, `charging`, `power`, `energy`, `total`, `limit`, `current`, `phases`, `switch`, `start`, `stop`, `lock`, `cost`, `duration`, `error`, `battery`, `mode`; for the diagnostics, `requested`, `allowed`, `measured` (an entity, or a list of one per phase), `limit_reason`, `pause_reason`, `resume_condition`, `resume_time`, `resume_estimate` |
 | `language` | both | Home Assistant's | In the editor's *Advanced* section. One of the [languages](#translations) |
 
 ## Screenshots
@@ -206,6 +244,13 @@ entities:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-paused-presets.png" alt="Paused, the presets open" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-settings.png" alt="Settings unfolded" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-paused-presets-dark.png" alt="Paused, the presets open, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-settings-dark.png" alt="Settings unfolded, dark" width="400"> |
+
+**Diagnostics**: the currents requested, allowed and measured, the limitation or the suspension the charger states, its origin when that reason names it, and the resume time of its schedule; read-only, a click elsewhere folds them back.
+
+| Limited by the home load balancing | Waiting for the schedule |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-diagnostics-limited.png" alt="Limited by the home load balancing" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-diagnostics-paused.png" alt="Waiting for the schedule" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-diagnostics-limited-dark.png" alt="Limited by the home load balancing, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-diagnostics-paused-dark.png" alt="Waiting for the schedule, dark" width="400"> |
 
 **Charge mode and several cars**: the charger's charge mode select is a row of pills under the controls, the current mode lit (`show_mode: false` hides it). With `cars`, the car plugged in last is shown with its name, body and paint; when none says it is plugged in, each car's level.
 
@@ -267,6 +312,7 @@ entities:
 - **Roles**, on the charger's device: `status` (a sensor whose state is a charger status), `plug` (a `plug` binary sensor), `charging` (a `battery_charging` binary sensor, when there is no status), `power` (the charging `power` sensor, W or kW, not the house's or the solar panels'), `energy` (an `energy` sensor named *session*, *added*, *charged*…, never one named *total*), `total` (the lifetime `energy` sensor, named *total* first; the energies per ID chip are neither), `limit` (a `number` in A), `current`, `phases`, `switch` (a switch named *enable*, *charging*, *pause*…, not a mode switch such as *smart* or *eco*; a *pause* switch is turned on to pause), `start` / `stop` (buttons), `lock` (a `lock`, or a switch named *lock*; a cable lock when named after the cable), `cost` (`monetary` sensor), `duration` (in h / min / s, or a *HH:MM:SS* text), `error` (a sensor named *error*, or a `problem` binary sensor), `battery`, `mode` (a select named a *mode*, not the phases' or the LED's; its options are the pills); `entities` sets any of them
 - **Known integrations**: for the V2C integrations (built-in V2C, V2C Trydan, V2C Cloud) the roles are read from the entities' translation keys first: the `Intensity` setpoint as the limit (not `Max intensity`), the session's charge energy (no lifetime total), the pause switch, the charger lock, and no error role (their error sensor reports the house meter's link, not the charger)
 - **State**: the status in the integration's words, brought down to five states; an active error sensor wins; a car plugged in and held back (a *pause* switch on, a status saying *paused*) is shown *Paused*
+- **Diagnostics**: read from the entities each integration is known to have, by translation key (by entity id for OCPP, Ohme, Wattpilot and myenergi, which have none), never by a guess on the name. The reason is the integration's own text; its origin (home load balancing, load balancing, electrical installation, charger, cable, vehicle, set by hand, schedule, solar, external control) and what the charge waits for show only for the reasons that name them. A reason shows with a car charging or waiting only; a date already past reads *Unknown*
 - **Tiles**: while charging, the session energy, the time, then the cost or the charging power; out of a charge, the last session — once the session sensor is back to 0 (V2C resets it), its last value above 0 in the past week's history
 - **Actions**: Pause / Start press the charger's buttons or turn its switch off / on, the limit goes through `number.set_value` within the entity's range and step, the lock through `lock.lock` / `lock.unlock` (or the switch), the settings through `switch.turn_on` / `turn_off`, `select.select_option` and `number.set_value`; nothing else
 

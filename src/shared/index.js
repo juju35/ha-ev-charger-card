@@ -6,6 +6,7 @@ import "./overviews.js";
 import "./i18n/tables.js";
 import "./i18n-helpers.js";
 import "./ev-charger.js";
+import "./ev-diagnostics.js";
 import "./helpers.js";
 import "./base-card.js";
 import "./mini-cards.js";

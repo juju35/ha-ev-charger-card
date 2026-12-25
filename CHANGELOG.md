@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 - 2026-12-25
+
+### Features
+- **Diagnostics**: a read-only section, folded under the controls, explains a charge that does not follow the current asked for: the requested, allowed and measured currents, the limitation or the suspension and its origin, what the charge waits for and the scheduled resume, an estimate being kept apart. Only what the charger's integration states is shown (Easee, Peblar, Zaptec, go-e, Wattpilot, Wallbox, Ohme, Tesla Wall Connector, OCPP, myenergi, V2C); what is missing reads *Unknown*, never 0 A, and no cause is guessed. With V2C's dynamic control on, the requested current says so, as the setpoint may not be the one applied. The section only shows when the charger gives more than the requested current; `show_diagnostics: false` hides it, and `entities` sets its roles: `requested`, `allowed`, `measured`, `limit_reason`, `pause_reason`, `resume_condition`, `resume_time`, `resume_estimate` (#43).
+
 ## 1.5.3 - 2026-12-12
 
 ### Fixes

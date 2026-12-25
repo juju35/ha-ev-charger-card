@@ -32,7 +32,7 @@ export const evStateOf = (raw) => {
 
 // Integrations known to be EV chargers: their devices are offered first.
 export const EV_PLATFORMS = [
-  "easee", "wallbox", "zaptec", "ohme", "myenergi", "tesla_wall_connector", "go_echarger", "goecharger", "alfen_wallbox",
+  "easee", "wallbox", "zaptec", "ohme", "myenergi", "tesla_wall_connector", "go_echarger", "goecharger", "goecharger_api2", "alfen_wallbox",
   "peblar", "ocpp", "keba", "openwb", "evcc_intg", "wallbox_pulsar", "nrgkick", "smartevse", "v2c", "v2c_trydan", "v2c_cloud", "elli", "hypervolt",
   "wattpilot",
 ];
