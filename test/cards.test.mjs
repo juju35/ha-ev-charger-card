@@ -988,6 +988,13 @@ test("diagnostics: `entities` sets any role, its text escaped; a scheduled time 
   assert.doesNotMatch(html, /<b>Peak/);
   assert.doesNotMatch(html.slice(html.indexOf('class="sl"')), /<button|<select/);
   assert.deepEqual(json(make("ev-charger-card", { device: "trydan", entities, show_diagnostics: false }, h)._items.diag), []);
+  // A pause goes in the folded header before a limit, "None reported" never does.
+  h.states["sensor.limit"] = st("sensor.limit", "none");
+  const both = make("ev-charger-card", { device: "trydan", entities: { ...entities, limit_reason: "sensor.limit" } }, h);
+  assert.match(both.shadowRoot.innerHTML, /<span class="dh"[^>]*>&lt;b&gt;Peak/);
+  const none = make("ev-charger-card", { device: "trydan", entities: { limit_reason: "sensor.limit" } }, { ...h, states: { ...h.states, "switch.t_paused": { ...h.states["switch.t_paused"], state: "off" } } });
+  assert.match(none.shadowRoot.innerHTML, /data-k="diagnostics"/);
+  assert.doesNotMatch(none.shadowRoot.innerHTML, /class="dh"/);
   // The mini card, zoomed in, has it too.
   const mini = make("ev-charger-mini-card", { device: "trydan", entities }, h);
   assert.doesNotMatch(mini.shadowRoot.innerHTML, /data-k="diagnostics"/);

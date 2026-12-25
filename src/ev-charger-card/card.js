@@ -609,7 +609,8 @@ export class EvChargerCard extends RcCard {
   // The diagnostics, read-only; folded, the reason stated (if any) shows in the header.
   _diagHtml(m) {
     if (!m.diag.length) return "";
-    const why = m.diag.find(([key, , missing]) => (key === "d_limit" || key === "d_pause") && !missing);
+    const stated = (role) => m.diag.find(([key, value, missing]) => key === role && !missing && value !== this._t("d_none"));
+    const why = stated("d_pause") || stated("d_limit");
     const row = ([key, value, missing]) => `<div class="sr"><span class="sn">${rcEsc(this._t(key))}</span><span class="dv${missing ? " na" : ""}">${rcEsc(value)}</span></div>`;
     return this._foldHtml("dia", "diagnostics", !!this._diagOpen, why?.[1], () => m.diag.map(row).join(""));
   }
