@@ -66,9 +66,7 @@ export class EvChargerMiniCard extends rcMini(
       this._chip(state, m.raw),
       line ? `<div class="subt" title="${rcEsc(line)}">${rcEsc(line)}</div>` : "",
     );
-    this.shadowRoot.innerHTML = `
-      <style>${RC_BASE_STYLES}${this.constructor.styles}</style>
-      <ha-card class="lvl-${m.state} mb">${this._banner(m, this._ring(m), lead)}</ha-card>`;
+    this._fill(`lvl-${m.state} mb`, this._banner(m, this._ring(m), lead));
     const root = this.shadowRoot;
     if (c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
     root.querySelector(".sc")?.addEventListener("click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
