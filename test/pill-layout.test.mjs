@@ -2,7 +2,7 @@
 // card (compact and zoomed), light and dark, in en, fr, de, hu, el and ru, from 245 to 500 px: the pill sits on the
 // title's row only beside the whole title (no ellipsis); otherwise on a line of its own under the subtitle. Its label
 // is whole, or its dot alone (always at 190 px). Nothing runs into the ground strip or out of the banner.
-// Skipped when Playwright or Chromium is not installed.
+// Skipped when Playwright or Chromium is not installed, but not in CI.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
@@ -20,6 +20,7 @@ before(async () => {
     const { chromium } = await import("playwright");
     browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   } catch (err) {
+    if (process.env.CI) throw err;
     skip = `Chromium not available: ${err.message.split("\n")[0]}`;
   }
 });
@@ -41,48 +42,53 @@ test("the banner's status pill: beside the whole title or under the subtitle, wh
       const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await document.fonts.ready;
       const out = [];
-      for (const c of cases) {
-        const box = document.body.appendChild(document.createElement("div"));
-        box.style.width = `${c.width}px`;
-        const el = document.createElement(c.type);
-        const s = data[c.variant];
-        el.setConfig({ type: `custom:${c.type}`, ...s.config, language: c.language });
-        el.hass = { ...s.hass, language: c.language, locale: { language: c.language }, themes: { darkMode: c.dark }, callService: async () => {} };
-        box.appendChild(el);
+      // Drawn by the dozen: most of a run is spent waiting for frames.
+      for (let i = 0; i < cases.length; i += 45) {
+        const cards = cases.slice(i, i + 45).map((c) => {
+          const box = document.body.appendChild(document.createElement("div"));
+          box.style.width = `${c.width}px`;
+          const el = document.createElement(c.type);
+          const s = data[c.variant];
+          el.setConfig({ type: `custom:${c.type}`, ...s.config, language: c.language });
+          el.hass = { ...s.hass, language: c.language, locale: { language: c.language }, themes: { darkMode: c.dark }, callService: async () => {} };
+          box.appendChild(el);
+          return { c, el, box };
+        });
         await frame();
-        if (c.zoom) {
-          el.shadowRoot.querySelector(".zoom").dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
-          await frame();
+        for (const { c, el } of cards) if (c.zoom) el.shadowRoot.querySelector(".zoom").dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+        await frame();
+        for (const { c, el, box } of cards) {
+          if (!!el._zoomed !== c.zoom) throw new Error(`${c.type}: not expanded, or folded back by another card`);
+          // The banner's text, or the classic header's (show_scene: false): the full card's and the mini card's.
+          for (const t of el.shadowRoot.querySelectorAll(".tt, .mini .body")) {
+            const inBanner = t.closest(".banner");
+            const banner = (inBanner || t.closest("ha-card")).getBoundingClientRect();
+            const ground = inBanner?.querySelector(".ground");
+            const floor = inBanner ? (ground ? ground.getBoundingClientRect().top : banner.bottom - 10) : Infinity;
+            const pill = [...t.querySelectorAll(".chip, .head > .st")].find((p) => p.getClientRects().length);
+            const tx = pill?.querySelector(".ct, .pt");
+            const nameEl = t.querySelector(".trow > :first-child, .head > .title");
+            const name = nameEl.getBoundingClientRect();
+            const p = pill?.getBoundingClientRect();
+            const parts = [...t.querySelectorAll(":scope > *, .trow > *, .head > .title, .head > .st")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+            const tb = t.getBoundingClientRect();
+            out.push({
+              ...c,
+              label: pill?.getAttribute("title") || pill?.textContent,
+              // Its dot alone: the label hidden, or kept for screen readers only (clipped to 1 px).
+              dot: tx ? getComputedStyle(tx).display === "none" || tx.getBoundingClientRect().width <= 1 : null,
+              cut: tx ? tx.scrollWidth - tx.clientWidth : null,
+              beside: p ? p.top < name.bottom - 2 : false,
+              titleCut: nameEl.scrollWidth - nameEl.clientWidth,
+              nameW: name.width,
+              past: p ? p.right - tb.right : 0,
+              low: Math.max(...parts.map((r) => r.bottom)) - floor,
+              out: Math.max(banner.top - Math.min(...parts.map((r) => r.top)), Math.max(...parts.map((r) => r.right)) - banner.right,
+                            banner.left - Math.min(...parts.map((r) => r.left))),
+            });
+          }
+          box.remove();
         }
-        // The banner's text, or the classic header's (show_scene: false): the full card's and the mini card's.
-        for (const t of el.shadowRoot.querySelectorAll(".tt, .mini .body")) {
-          const inBanner = t.closest(".banner");
-          const banner = (inBanner || t.closest("ha-card")).getBoundingClientRect();
-          const ground = inBanner?.querySelector(".ground");
-          const floor = inBanner ? (ground ? ground.getBoundingClientRect().top : banner.bottom - 10) : Infinity;
-          const pill = [...t.querySelectorAll(".chip, .head > .st")].find((p) => p.getClientRects().length);
-          const tx = pill?.querySelector(".ct, .pt");
-          const nameEl = t.querySelector(".trow > :first-child, .head > .title");
-          const name = nameEl.getBoundingClientRect();
-          const p = pill?.getBoundingClientRect();
-          const parts = [...t.querySelectorAll(":scope > *, .trow > *, .head > .title, .head > .st")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
-          const tb = t.getBoundingClientRect();
-          out.push({
-            ...c,
-            label: pill?.getAttribute("title") || pill?.textContent,
-            // Its dot alone: the label hidden, or kept for screen readers only (clipped to 1 px).
-            dot: tx ? getComputedStyle(tx).display === "none" || tx.getBoundingClientRect().width <= 1 : null,
-            cut: tx ? tx.scrollWidth - tx.clientWidth : null,
-            beside: p ? p.top < name.bottom - 2 : false,
-            titleCut: nameEl.scrollWidth - nameEl.clientWidth,
-            nameW: name.width,
-            past: p ? p.right - tb.right : 0,
-            low: Math.max(...parts.map((r) => r.bottom)) - floor,
-            out: Math.max(banner.top - Math.min(...parts.map((r) => r.top)), Math.max(...parts.map((r) => r.right)) - banner.right,
-                          banner.left - Math.min(...parts.map((r) => r.left))),
-          });
-        }
-        box.remove();
       }
       return out;
     },
