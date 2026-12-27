@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 - 2026-12-27
+
+### Fixes
+- With the classic header (`show_scene: false`), a page scrolled to its end no longer moves up when the card is drawn again.
+
 ## 1.6.1 - 2026-12-26
 
 ### Fixes
