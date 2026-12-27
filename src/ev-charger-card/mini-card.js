@@ -4,6 +4,7 @@
 import { EV_ICONS } from "./core.js";
 import { EvChargerCard } from "./card.js";
 import { EV_HELPERS, evSchema } from "./editor.js";
+import { rcOn } from "../shared/in-place-redraw.js";
 
 export class EvChargerMiniCard extends rcMini(
   EvChargerCard,
@@ -69,7 +70,7 @@ export class EvChargerMiniCard extends rcMini(
     this._fill(`lvl-${m.state} mb`, this._banner(m, this._ring(m), lead));
     const root = this.shadowRoot;
     if (c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
-    root.querySelector(".sc")?.addEventListener("click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
+    rcOn(root.querySelector(".sc"), "click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
     this._fitPill();
   }
 

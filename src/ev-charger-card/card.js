@@ -1,6 +1,7 @@
 // ── Card ─────────────────────────────────────────────────────────────────────
 // The width of an element's whole text in its own font, in fractional pixels (scrollWidth is rounded).
 import { EV_ICONS, EV_SVG, evIcon, evScene } from "./core.js";
+import { rcOn } from "../shared/in-place-redraw.js";
 
 export let evCards = 0;
 
@@ -398,13 +399,24 @@ export class EvChargerCard extends RcCard {
     return text ? `<div class="subt" title="${rcEsc(text)}">${rcEsc(text)}</div>` : "";
   }
 
+  // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
+  // drawing meanwhile, or a page scrolled to its end would move up.
+  _fitPill() {
+    const { style } = this;
+    if (style) style.minHeight = `${this._fitHeight || 0}px`;
+    this._measurePill();
+    if (!style) return;
+    style.minHeight = "";
+    this._fitHeight = this.offsetHeight;
+  }
+
   // The status pill, measured after each render and on a new width (in every language), on the banner, the classic
   // header and the classic mini card: it sits on the title's row, right after the title, only when the whole title and
   // the pill's whole label fit there; otherwise it takes the line under the subtitle (.below), the title whole on its
   // row (cut only when it does not fit alone). When the lines do not fit in the banner above the drive, or the label
   // does not fit its line, the pill shows its dot alone (.dot-only): beside the title when the whole title leaves it
   // room, else under the subtitle.
-  _fitPill() {
+  _measurePill() {
     for (const t of this.shadowRoot?.querySelectorAll?.(".tt, .mini .body") || []) {
       const mini = t.matches(".body");
       const row = mini ? t.querySelector(".head") : t.querySelector(".trow");
@@ -647,11 +659,11 @@ export class EvChargerCard extends RcCard {
     const m = this._items;
     const h = this._hass;
     if (!m || m.none) return;
-    const on = (sel, fn) => root.querySelector(sel)?.addEventListener("click", (ev) => {
+    const on = (sel, fn) => rcOn(root.querySelector(sel), "click", (ev) => {
       ev.stopPropagation();
       fn();
     });
-    root.querySelector(".sc")?.addEventListener("click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
+    rcOn(root.querySelector(".sc"), "click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
     const allow = (yes) => rcCall(h, "switch", yes !== m.switchPause ? "turn_on" : "turn_off", { entity_id: m.switchId });
     on(".act-pause", () => (m.stopId ? rcCall(h, "button", "press", { entity_id: m.stopId }) : allow(false)));
     on(".act-start", () => (m.startId ? rcCall(h, "button", "press", { entity_id: m.startId }) : allow(true)));
@@ -697,7 +709,7 @@ export class EvChargerCard extends RcCard {
       this._render();
     };
     on(".sv", () => fold("_presetsOpen"));
-    root.querySelector(".presets")?.addEventListener("click", (ev) => {
+    rcOn(root.querySelector(".presets"), "click", (ev) => {
       const b = ev.target.closest?.(".ps");
       if (!b) return;
       ev.stopPropagation();
@@ -707,7 +719,7 @@ export class EvChargerCard extends RcCard {
       this._sig = null;
       this._render();
     });
-    root.querySelector(".modes")?.addEventListener("click", (ev) => {
+    rcOn(root.querySelector(".modes"), "click", (ev) => {
       const b = ev.target.closest?.(".md");
       if (!b || b.dataset.o === (this._modeAsked?.id === m.mode.id ? this._modeAsked.option : m.mode.state)) return;
       ev.stopPropagation();
@@ -720,7 +732,7 @@ export class EvChargerCard extends RcCard {
     });
     on('[data-k="diagnostics"]', () => fold("_diagOpen"));
     const set = root.querySelector(".set");
-    set?.addEventListener("click", (ev) => {
+    rcOn(set, "click", (ev) => {
       const b = ev.target.closest?.("button");
       if (!b) return;
       ev.stopPropagation();
@@ -735,13 +747,13 @@ export class EvChargerCard extends RcCard {
       if (value !== from) rcCall(h, "number", "set_value", { entity_id: s.id, value });
     });
     // An open select is not rewritten under the pointer: the updates wait until it is closed.
-    set?.addEventListener("focusin", (ev) => {
+    rcOn(set, "focusin", (ev) => {
       if (ev.target.localName === "select") this._pressing = true;
     });
-    set?.addEventListener("focusout", (ev) => {
+    rcOn(set, "focusout", (ev) => {
       if (ev.target.localName === "select") this._released();
     });
-    set?.addEventListener("change", (ev) => {
+    rcOn(set, "change", (ev) => {
       const el = ev.target;
       if (el.localName === "select") rcCall(h, "select", "select_option", { entity_id: el.dataset.id, option: el.value });
     });
