@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maximaal vermogen (kW)",
     ed_max_power_helper: "Voor de ring van de minikaart als het accuniveau onbekend is",
     ed_vehicle: "Voertuig",
+    ed_vehicle_retro_city: "Retro stadsauto",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Stationwagen",

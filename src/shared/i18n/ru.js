@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Максимальная мощность (kW)",
     ed_max_power_helper: "Для кольца мини-карточки, если уровень заряда неизвестен",
     ed_vehicle: "Автомобиль",
+    ed_vehicle_retro_city: "Ретро-хэтчбек",
     ed_vehicle_sedan: "Седан",
     ed_vehicle_hatch: "Хэтчбек",
     ed_vehicle_estate: "Универсал",

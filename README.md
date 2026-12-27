@@ -159,7 +159,7 @@ Every option is in the visual editor. In YAML:
 type: custom:ev-charger-card
 device: 3f2a…            # the charger's device ID (the visual editor offers a device picker)
 battery: sensor.car_battery_level
-vehicle: suv             # sedan (default), hatch, estate, crossover, coupe_suv, small_suv, suv, city, van
+vehicle: suv             # retro_city (default), sedan, hatch, estate, crossover, coupe_suv, small_suv, suv, city, van
 color: blue              # the paint; none: the theme's
 illustration_theme: auto # auto (follows the theme), day or night
 show_background: true    # false: the wallbox and the car without the backdrop
@@ -207,8 +207,8 @@ entities:
 | `navigation_path` | both | — | A tap on the header opens this dashboard path |
 | `battery` | both | the charger's own battery sensor, if any | The car's battery level, for the illustration and the mini card's ring |
 | `cars` | both | — | **YAML only.** Several cars on one charger, over `battery`: each `entity` (its battery level) with, optional, `plug` (a binary sensor on while that car is plugged in, or a sensor saying so in words: *no car* / *ready* / *connected*…), `name` (default: its device's name), `vehicle` and `color`. The car plugged in last is shown, with its name, body and paint; when none says it is plugged in, the level of each car not known unplugged, each with its name |
-| `vehicle` | both | `sedan` | The car of the illustration: `sedan` (saloon), `hatch` (five-door hatchback), `estate`, `crossover` (fastback crossover), `coupe_suv`, `small_suv`, `suv`, `city` (city car) or `van` (MPV / van) |
-| `color` | both | the theme's | The car's paint: `white`, `silver`, `grey`, `black`, `blue`, `red` or `green`; none: white in a light theme, graphite in a dark one |
+| `vehicle` | both | `retro_city` | The car of the illustration: `retro_city` (small retro hatchback), `sedan` (saloon), `hatch` (five-door hatchback), `estate`, `crossover` (fastback crossover), `coupe_suv`, `small_suv`, `suv`, `city` (city car) or `van` (MPV / van) |
+| `color` | both | the theme's | The car's paint: `white`, `silver`, `grey`, `black`, `blue`, `red` or `green`; none: green for `retro_city`; for the others, white in a light theme, graphite in a dark one |
 | `illustration_theme` | both | `auto` | The illustration's sky: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_scene` | both | `true` | The illustrated header (`false`: a classic header, and the mini card on two lines) |
 | `show_background` | both | `true` | The illustration's backdrop (sky, house wall, concrete drive); `false` keeps the wallbox, the cable and the car on the card itself, the header in the theme's colours |
@@ -273,10 +273,15 @@ entities:
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-no-background.png" alt="Without the backdrop" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-mini-no-background.png" alt="Mini card without the backdrop" width="320"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-no-background-dark.png" alt="Without the backdrop, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-mini-no-background-dark.png" alt="Mini card without the backdrop, dark" width="320"> |
 
-| Saloon (`vehicle: sedan`, default) | Hatchback (`hatch`) | Estate (`estate`) |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-charging.png" alt="Saloon" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-hatch.png" alt="Hatchback" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-estate.png" alt="Estate" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-charging-dark.png" alt="Saloon, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-hatch-dark.png" alt="Hatchback, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-estate-dark.png" alt="Estate, dark" width="400"> |
+| Retro city car (`vehicle: retro_city`, default) | Saloon (`sedan`) |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-charging.png" alt="Retro city car" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-sedan.png" alt="Saloon" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-charging-dark.png" alt="Retro city car, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-sedan-dark.png" alt="Saloon, dark" width="400"> |
+
+| Hatchback (`hatch`) | Estate (`estate`) |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-hatch.png" alt="Hatchback" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-estate.png" alt="Estate" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-hatch-dark.png" alt="Hatchback, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-vehicle-estate-dark.png" alt="Estate, dark" width="400"> |
 
 | Fastback crossover (`crossover`) | Coupé SUV (`coupe_suv`) | Small SUV (`small_suv`) |
 |---|---|---|

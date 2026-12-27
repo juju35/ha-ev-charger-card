@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maksimālā jauda (kW)",
     ed_max_power_helper: "Mini kartītes gredzenam, ja akumulatora līmenis nav zināms",
     ed_vehicle: "Transportlīdzeklis",
+    ed_vehicle_retro_city: "Retro pilsētas auto",
     ed_vehicle_sedan: "Sedans",
     ed_vehicle_hatch: "Hečbeks",
     ed_vehicle_estate: "Universālis",

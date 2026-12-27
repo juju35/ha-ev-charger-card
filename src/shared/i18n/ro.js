@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Putere maximă (kW)",
     ed_max_power_helper: "Pentru inelul mini cardului când nivelul bateriei e necunoscut",
     ed_vehicle: "Vehicul",
+    ed_vehicle_retro_city: "Mașină de oraș retro",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Break",

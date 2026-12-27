@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maximale Leistung (kW)",
     ed_max_power_helper: "Für den Ring der Mini-Karte, wenn der Ladestand des Autos unbekannt ist",
     ed_vehicle: "Fahrzeug",
+    ed_vehicle_retro_city: "Retro-Kleinwagen",
     ed_vehicle_sedan: "Limousine",
     ed_vehicle_hatch: "Kompaktwagen",
     ed_vehicle_estate: "Kombi",

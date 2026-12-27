@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Potenza massima (kW)",
     ed_max_power_helper: "Per l'anello della mini scheda quando il livello della batteria è sconosciuto",
     ed_vehicle: "Veicolo",
+    ed_vehicle_retro_city: "Utilitaria rétro",
     ed_vehicle_sedan: "Berlina",
     ed_vehicle_hatch: "Compatta",
     ed_vehicle_estate: "Station wagon",

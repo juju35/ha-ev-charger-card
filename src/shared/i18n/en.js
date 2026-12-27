@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maximum power (kW)",
     ed_max_power_helper: "For the mini card's ring when the car's battery level is unknown",
     ed_vehicle: "Vehicle",
+    ed_vehicle_retro_city: "Retro city car",
     ed_vehicle_sedan: "Saloon",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Estate",

@@ -15,8 +15,8 @@ const diagnostics = ["limited", "paused"].flatMap((diag) => still(`diagnostics-$
 // The charge mode row, and two cars sharing the charger (none known plugged in: both levels): ev-mode-cars.
 const cars = [{ entity: "sensor.car_battery", name: "Saloon" }, { entity: "sensor.car2_battery", name: "Crossover" }];
 const mode = still("mode-cars", { scene: "waiting", settings: true, cars: true, config: { cars } });
-// The other cars of the illustration (`vehicle`), the saloon being the default, and a few paints (`color`).
-const vehicles = ["hatch", "estate", "crossover", "coupe_suv", "small_suv", "suv", "city", "van"].flatMap((vehicle) =>
+// The other cars of the illustration (`vehicle`), the retro city car being the default (ev-charging): ev-vehicle-sedan and so on, and a few paints (`color`).
+const vehicles = ["sedan", "hatch", "estate", "crossover", "coupe_suv", "small_suv", "suv", "city", "van"].flatMap((vehicle) =>
   still(`vehicle-${vehicle.replace("_", "-")}`, { scene: "charging", config: { vehicle } }),
 );
 const bare = still("no-background", { scene: "charging", config: { show_background: false } });
