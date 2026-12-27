@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maximális teljesítmény (kW)",
     ed_max_power_helper: "A mini kártya gyűrűjéhez, ha az autó töltöttsége ismeretlen",
     ed_vehicle: "Jármű",
+    ed_vehicle_retro_city: "Retró városi autó",
     ed_vehicle_sedan: "Szedán",
     ed_vehicle_hatch: "Ferdehátú",
     ed_vehicle_estate: "Kombi",

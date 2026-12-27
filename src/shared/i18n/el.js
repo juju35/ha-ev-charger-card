@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Μέγιστη ισχύς (kW)",
     ed_max_power_helper: "Για τον δακτύλιο της μίνι κάρτας όταν η στάθμη μπαταρίας είναι άγνωστη",
     ed_vehicle: "Όχημα",
+    ed_vehicle_retro_city: "Ρετρό αυτοκίνητο πόλης",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Station wagon",

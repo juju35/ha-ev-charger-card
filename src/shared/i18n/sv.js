@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maximal effekt (kW)",
     ed_max_power_helper: "För minikortets ring när bilens batterinivå är okänd",
     ed_vehicle: "Fordon",
+    ed_vehicle_retro_city: "Retro stadsbil",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Halvkombi",
     ed_vehicle_estate: "Kombi",

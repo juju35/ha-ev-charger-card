@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Moc maksymalna (kW)",
     ed_max_power_helper: "Dla pierścienia mini karty, gdy poziom baterii jest nieznany",
     ed_vehicle: "Pojazd",
+    ed_vehicle_retro_city: "Miejski retro",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Kombi",

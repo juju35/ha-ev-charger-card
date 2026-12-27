@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maximální výkon (kW)",
     ed_max_power_helper: "Pro kroužek mini karty, když úroveň baterie není známa",
     ed_vehicle: "Vozidlo",
+    ed_vehicle_retro_city: "Retro městské auto",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Kombi",

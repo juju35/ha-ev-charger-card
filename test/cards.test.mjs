@@ -291,16 +291,16 @@ test("options: no illustration, no animation, no controls", () => {
   assert.match(still, /fill="freeze"/, "the particles stay on the cable");
 });
 
-test("options: each car and paint draws its own illustration, an unknown one the saloon", () => {
+test("options: each car and paint draws its own illustration, an unknown one the retro city car", () => {
   const scene = (config) => {
     const card = make("ev-charger-card", { device: "charger", animations: false, ...config });
     const html = card.shadowRoot.innerHTML;
     const start = html.indexOf('<svg class="scene"');
     return html.slice(start, html.indexOf("</svg>", start)).replace(new RegExp(`${card._uid}(?=[")])`, "g"), "");
   };
-  const cars = ["sedan", "hatch", "estate", "crossover", "coupe_suv", "small_suv", "suv", "city", "van"].map((vehicle) => scene({ vehicle }));
-  assert.equal(new Set(cars).size, cars.length, "nine different cars");
-  assert.equal(scene({ vehicle: "spaceship" }), scene({}), "unknown car: the saloon");
+  const cars = ["retro_city", "sedan", "hatch", "estate", "crossover", "coupe_suv", "small_suv", "suv", "city", "van"].map((vehicle) => scene({ vehicle }));
+  assert.equal(new Set(cars).size, cars.length, "ten different cars");
+  assert.equal(scene({ vehicle: "spaceship" }), scene({}), "unknown car: the retro city car");
   const paints = ["white", "silver", "grey", "black", "blue", "red", "green"].map((color) => scene({ color }));
   assert.equal(new Set(paints).size, paints.length, "seven different paints");
   assert.equal(scene({ color: "pink" }), scene({}), "unknown paint: the theme's");
@@ -349,7 +349,7 @@ test("show_background: false keeps the wallbox and the car, not the backdrop", (
   assert.doesNotMatch(svg, /#a7d39f|#1d3a4a|#efe3cf/, "no hill, no house wall");
   assert.doesNotMatch(html, /class="ground"/, "no concrete strip");
   assert.match(svg, /animateMotion|<circle/, "the wallbox and its cable");
-  assert.match(svg, /id="bdv/, "the car");
+  assert.match(svg, /id="city-cut/, "the car");
   const mini = make("ev-charger-mini-card", { device: "charger", show_background: false }).shadowRoot.innerHTML;
   assert.match(mini, /class="banner bare"/);
 });

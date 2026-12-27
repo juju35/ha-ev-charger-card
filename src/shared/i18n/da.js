@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Maksimal effekt (kW)",
     ed_max_power_helper: "Til minikortets ring, når bilens batteriniveau er ukendt",
     ed_vehicle: "Køretøj",
+    ed_vehicle_retro_city: "Retro bybil",
     ed_vehicle_sedan: "Sedan",
     ed_vehicle_hatch: "Hatchback",
     ed_vehicle_estate: "Stationcar",

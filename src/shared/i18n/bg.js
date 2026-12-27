@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Максимална мощност (kW)",
     ed_max_power_helper: "За пръстена на мини картата, когато нивото на батерията е неизвестно",
     ed_vehicle: "Превозно средство",
+    ed_vehicle_retro_city: "Ретро градски автомобил",
     ed_vehicle_sedan: "Седан",
     ed_vehicle_hatch: "Хечбек",
     ed_vehicle_estate: "Комби",

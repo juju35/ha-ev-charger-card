@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Illustration**: a new car, `vehicle: retro_city` (a small retro hatchback, green unless `color` says otherwise), its nose to the wallbox. It is the default one; `vehicle: sedan` brings the saloon back.
+
 ## 1.6.1 - 2026-12-26
 
 ### Fixes

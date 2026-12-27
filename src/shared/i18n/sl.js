@@ -56,6 +56,7 @@ export default {
     ed_max_power: "Največja moč (kW)",
     ed_max_power_helper: "Za obroč mini kartice, ko raven baterije ni znana",
     ed_vehicle: "Vozilo",
+    ed_vehicle_retro_city: "Retro mestni avto",
     ed_vehicle_sedan: "Limuzina",
     ed_vehicle_hatch: "Kombilimuzina",
     ed_vehicle_estate: "Karavan",
