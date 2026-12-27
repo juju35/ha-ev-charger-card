@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 - 2026-12-27
 
 ### Features
 - **Illustration**: a new car, `vehicle: retro_city` (a small retro hatchback, green unless `color` says otherwise), its nose to the wallbox. It is the default one; `vehicle: sedan` brings the saloon back.
+
+### Fixes
+- With the classic header (`show_scene: false`), a page scrolled to its end no longer moves up when the card is drawn again.
+- When a value changes, the card is updated in place instead of being written again: hover, focus, scroll and animations are kept.
 
 ## 1.6.1 - 2026-12-26
 
