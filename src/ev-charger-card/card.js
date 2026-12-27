@@ -1,6 +1,7 @@
 // ── Card ─────────────────────────────────────────────────────────────────────
 // The width of an element's whole text in its own font, in fractional pixels (scrollWidth is rounded).
 import { EV_ICONS, EV_SVG, evIcon, evScene } from "./core.js";
+import { rcOn } from "../shared/in-place-redraw.js";
 
 export let evCards = 0;
 
@@ -658,11 +659,11 @@ export class EvChargerCard extends RcCard {
     const m = this._items;
     const h = this._hass;
     if (!m || m.none) return;
-    const on = (sel, fn) => root.querySelector(sel)?.addEventListener("click", (ev) => {
+    const on = (sel, fn) => rcOn(root.querySelector(sel), "click", (ev) => {
       ev.stopPropagation();
       fn();
     });
-    root.querySelector(".sc")?.addEventListener("click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
+    rcOn(root.querySelector(".sc"), "click", () => rcMoreInfo(this, m.ids.status || m.ids.power || m.ids.limit));
     const allow = (yes) => rcCall(h, "switch", yes !== m.switchPause ? "turn_on" : "turn_off", { entity_id: m.switchId });
     on(".act-pause", () => (m.stopId ? rcCall(h, "button", "press", { entity_id: m.stopId }) : allow(false)));
     on(".act-start", () => (m.startId ? rcCall(h, "button", "press", { entity_id: m.startId }) : allow(true)));
@@ -708,7 +709,7 @@ export class EvChargerCard extends RcCard {
       this._render();
     };
     on(".sv", () => fold("_presetsOpen"));
-    root.querySelector(".presets")?.addEventListener("click", (ev) => {
+    rcOn(root.querySelector(".presets"), "click", (ev) => {
       const b = ev.target.closest?.(".ps");
       if (!b) return;
       ev.stopPropagation();
@@ -718,7 +719,7 @@ export class EvChargerCard extends RcCard {
       this._sig = null;
       this._render();
     });
-    root.querySelector(".modes")?.addEventListener("click", (ev) => {
+    rcOn(root.querySelector(".modes"), "click", (ev) => {
       const b = ev.target.closest?.(".md");
       if (!b || b.dataset.o === (this._modeAsked?.id === m.mode.id ? this._modeAsked.option : m.mode.state)) return;
       ev.stopPropagation();
@@ -731,7 +732,7 @@ export class EvChargerCard extends RcCard {
     });
     on('[data-k="diagnostics"]', () => fold("_diagOpen"));
     const set = root.querySelector(".set");
-    set?.addEventListener("click", (ev) => {
+    rcOn(set, "click", (ev) => {
       const b = ev.target.closest?.("button");
       if (!b) return;
       ev.stopPropagation();
@@ -746,13 +747,13 @@ export class EvChargerCard extends RcCard {
       if (value !== from) rcCall(h, "number", "set_value", { entity_id: s.id, value });
     });
     // An open select is not rewritten under the pointer: the updates wait until it is closed.
-    set?.addEventListener("focusin", (ev) => {
+    rcOn(set, "focusin", (ev) => {
       if (ev.target.localName === "select") this._pressing = true;
     });
-    set?.addEventListener("focusout", (ev) => {
+    rcOn(set, "focusout", (ev) => {
       if (ev.target.localName === "select") this._released();
     });
-    set?.addEventListener("change", (ev) => {
+    rcOn(set, "change", (ev) => {
       const el = ev.target;
       if (el.localName === "select") rcCall(h, "select", "select_option", { entity_id: el.dataset.id, option: el.value });
     });
