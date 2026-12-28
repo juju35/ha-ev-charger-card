@@ -6,6 +6,7 @@
 [![Validate](https://github.com/juju35/ha-ev-charger-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-ev-charger-card/actions/workflows/validate.yml)
 [![Lint](https://github.com/juju35/ha-ev-charger-card/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-ev-charger-card/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-ev-charger-card)](https://github.com/juju35/ha-ev-charger-card/releases/latest)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/juju35/vehicle-images/badge)](https://www.jsdelivr.com/package/gh/juju35/vehicle-images)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-ev-charger-card/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
@@ -206,9 +207,11 @@ entities:
 | `show_title` | both | `true` | Show the title |
 | `navigation_path` | both | — | A tap on the header opens this dashboard path |
 | `battery` | both | the charger's own battery sensor, if any | The car's battery level, for the illustration and the mini card's ring |
-| `cars` | both | — | **YAML only.** Several cars on one charger, over `battery`: each `entity` (its battery level) with, optional, `plug` (a binary sensor on while that car is plugged in, or a sensor saying so in words: *no car* / *ready* / *connected*…), `name` (default: its device's name), `vehicle` and `color`. The car plugged in last is shown, with its name, body and paint; when none says it is plugged in, the level of each car not known unplugged, each with its name |
+| `cars` | both | — | **YAML only.** Several cars on one charger, over `battery`: each `entity` (its battery level) with, optional, `plug` (a binary sensor on while that car is plugged in, or a sensor saying so in words: *no car* / *ready* / *connected*…), `name` (default: its device's name), `vehicle` and `color`, or `car` and `paint` (a [car of the catalogue](#a-car-of-the-catalogue)). The car plugged in last is shown, with its name, body and paint; when none says it is plugged in, the level of each car not known unplugged, each with its name |
 | `vehicle` | both | `retro_city` | The car of the illustration: `retro_city` (small retro hatchback), `sedan` (saloon), `hatch` (five-door hatchback), `estate`, `crossover` (fastback crossover), `coupe_suv`, `small_suv`, `suv`, `city` (city car) or `van` (MPV / van) |
 | `color` | both | the theme's | The car's paint: `white`, `silver`, `grey`, `black`, `blue`, `red` or `green`; none: green for `retro_city`; for the others, white in a light theme, graphite in a dark one |
+| `car` | both | — | The car of the illustration, a [car of the catalogue](#a-car-of-the-catalogue), over `vehicle` and `color` |
+| `paint` | both | the drawing's own | The paint of that car: a hex colour (`"#335688"`). None: the drawing's own |
 | `illustration_theme` | both | `auto` | The illustration's sky: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_scene` | both | `true` | The illustrated header (`false`: a classic header, and the mini card on two lines) |
 | `show_background` | both | `true` | The illustration's backdrop (sky, house wall, concrete drive); `false` keeps the wallbox, the cable and the car on the card itself, the header in the theme's colours |
@@ -223,6 +226,22 @@ entities:
 | `zoom` | mini | `true` | The zoom button |
 | `entities` | both | — | In the editor's *Advanced* section (as YAML): the entity of a role, over the discovery — `status`, `plug`, `charging`, `power`, `energy`, `total`, `limit`, `current`, `phases`, `switch`, `start`, `stop`, `lock`, `cost`, `duration`, `error`, `battery`, `mode`; for the diagnostics, `requested`, `allowed`, `measured` (an entity, or a list of one per phase), `limit_reason`, `pause_reason`, `resume_condition`, `resume_time`, `resume_estimate` |
 | `language` | both | Home Assistant's | In the editor's *Advanced* section. One of the [languages](#translations) |
+
+### A car of the catalogue
+
+The car plugged in can be yours: one of the 456 cars of [juju35/vehicle-images](https://github.com/juju35/vehicle-images), in a factory paint or any other colour.
+
+[Browse the catalogue](https://juju35.github.io/vehicle-images/) for its id and its paints, or [ask for a missing model](https://github.com/juju35/vehicle-images/issues/new?template=model_request.yml). The visual editor has it under the options, with a search, the brands and the paints.
+
+```yaml
+type: custom:ev-charger-card
+device: 1a2b3c4d5e
+car: renault-5-e-tech
+paint: "#335688"            # optional: the drawing's own paint by default
+# Several cars on one charger: each line of `cars` takes its own `car` and `paint`
+```
+
+The drawings are served by [jsDelivr](https://www.jsdelivr.com): the card loads the one it shows, the browser then keeps it. Without internet access the card draws its own car instead. A card without a chosen car never contacts jsDelivr.
 
 ## Screenshots
 
@@ -258,6 +277,12 @@ entities:
 |---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-mode-cars.png" alt="Charge mode, two cars" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-mode-cars-dark.png" alt="Charge mode, two cars, dark" width="400"> |
+
+**A car of the catalogue** (`car`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-catalogue.png" alt="A car of the catalogue" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-catalogue-dark.png" alt="A car of the catalogue, dark" width="400"> |
 
 **Day and night**: the illustration has the backdrop of the flight and train boards — a sky with the sun by day, the stars and the moon by night (the wall lamp lit), a low hill, the house wall and the concrete drive. `illustration_theme: auto` follows the Home Assistant theme (night with a dark theme, day with a light theme), or force `day` / `night`.
 

@@ -76,7 +76,7 @@ export class EvChargerMiniCard extends rcMini(
 
   _drawMini(m) {
     if (this._config.show_scene !== false) {
-      const sig = ["banner", m.state, m.paused, m.last, m.raw, m.watts && Math.round(m.watts / 100), m.session, m.duration, m.soc, m.error, m.limit?.value, m.name, this._dark(), this._night()];
+      const sig = ["banner", m.state, m.paused, m.last, m.raw, m.watts && Math.round(m.watts / 100), m.session, m.duration, m.soc, m.error, m.limit?.value, m.name, m.vehicle, m.color, m.own, this._dark(), this._night()];
       if (this._changed(sig)) this._drawBanner(m);
       return;
     }
@@ -108,6 +108,7 @@ export class EvChargerMiniCard extends rcMini(
 
 export const EvChargerMiniCardEditor = rcEditor({
   card: EvChargerMiniCard,
+  cars: evEditorCars,
   helpers: [...EV_HELPERS, "max_power"],
   schema: (lang) => [
     ...evSchema(["show_title", "show_scene", "show_background", "animations", "show_controls", "show_diagnostics", "show_settings", "zoom"])(lang).slice(0, -1),

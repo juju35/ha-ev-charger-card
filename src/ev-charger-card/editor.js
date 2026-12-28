@@ -27,8 +27,12 @@ export const evSchema = (booleans) => (lang) => [
 
 export const EV_HELPERS = ["title", "battery", "show_background", "zoom", "entities", "language"];
 
+// The card's car: one of the catalogue, instead of `vehicle` and `color`.
+export const evEditorCars = (c) => [{ value: evCarOf(c), write: (value) => evWithCar(c, value) }];
+
 export const EvChargerCardEditor = rcEditor({
   card: EvChargerCard,
+  cars: evEditorCars,
   helpers: EV_HELPERS,
   schema: evSchema(["show_title", "show_scene", "show_background", "animations", "show_controls", "show_diagnostics", "show_settings"]),
 });

@@ -9,6 +9,8 @@ import "./i18n-helpers.js";
 import "./ev-charger.js";
 import "./ev-diagnostics.js";
 import "./helpers.js";
+import "./catalogue.js";
+import "./car-picker.js";
 import "./base-card.js";
 import "./mini-cards.js";
 import "./common-styles.js";

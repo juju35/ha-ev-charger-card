@@ -373,15 +373,17 @@ export const evWall = (uid, night) => {
 };
 
 // The illustration: the wall and the floor, the wallbox and its LED ring, the cable (with energy flowing along it while
-// charging) and the car (`vehicle`, painted `color`) with its charging port, on the house wall. Drawn at the right of
+// charging) and the car (`vehicle`, painted `color`, or `own`, a car of the catalogue) with its charging port, on the house wall. Drawn at the right of
 // the card's header in a 200 × 80 frame (the card's 430 × 190 drawing cropped into it). No car when none is plugged in: the cable hangs.
-export const evScene = ({ state, dark, night, backdrop = true, uid, label, animate, vehicle, color }) => {
+export const evScene = ({ state, dark, night, backdrop = true, uid, label, animate, vehicle, color, own }) => {
   const acc = EV_ACCENTS[state];
   const car = state !== "idle" && state !== "offline";
 
   const paint = dark ? ["#4a515b", "#30353c", "#666e79"] : ["#fbfcfe", "#dfe4ea", "#b9c1cb"];
   const glass = dark ? ["#232a33", "#0d1116"] : ["#6d7a8b", "#28313d"];
-  const model = EV_VEHICLES[vehicle];
+  // A car of the catalogue, its nose to the wallbox, where the cable is plugged in.
+  const image = own && evCarImage(own, 311, 159, 228);
+  const model = image == null && EV_VEHICLES[vehicle];
   const plugged = model ? EV_CABLE : EV_CABLE_NOSE;
   const cable = car ? plugged : EV_CABLE_HANGING;
   const flowing = animate && state === "charging";
@@ -397,7 +399,12 @@ export const evScene = ({ state, dark, night, backdrop = true, uid, label, anima
         .join("")
     : "";
   const look = { uid, dark, acc, color };
-  const drawn = model ? evCar(model, look) : evCityCar(look);
+  const drawn =
+    image != null
+      ? `<ellipse cx="312" cy="158" rx="118" ry="5" fill="url(#sh${uid})"/><g transform="translate(622 0) scale(-1 1)">${image}</g><rect x="196" y="124" width="9" height="11" rx="3" fill="#15181c"/>`
+      : model
+        ? evCar(model, look)
+        : evCityCar(look);
   const carSvg = car ? drawn : "";
   return `
   <svg class="scene" viewBox="0 0 200 80" role="img" aria-label="${rcEsc(label)}" preserveAspectRatio="xMaxYMax meet">
