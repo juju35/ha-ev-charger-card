@@ -135,7 +135,7 @@ export class EvChargerCard extends RcCard {
       soc: cars[0]?.soc ?? null,
       vehicle: cars.length === 1 ? cars[0].vehicle : undefined,
       color: cars.length === 1 ? cars[0].color : undefined,
-      own: cars.length === 1 && cars[0].car ? evCarOf(cars[0]) : undefined,
+      own: cars.length === 1 && cars[0].model ? evCarOf(cars[0]) : undefined,
       mode: modeSt && !rcUnavailable(modeSt) && c.show_mode !== false
         ? { id: modeSt.entity_id, state: modeSt.state, options: (modeSt.attributes.options || []).map((o) => [o, h.formatEntityState?.(modeSt, o) || o]) }
         : null,
@@ -202,7 +202,7 @@ export class EvChargerCard extends RcCard {
 
   // The cars charging here. `battery` is one car's level; `cars` lists several (BMW and Tesla on one wallbox), each
   // `entity` (its battery level) with, optional, `plug` (a binary sensor on, or a sensor saying a car is there, while that car is plugged in), `name`,
-  // `vehicle` and `color`, or `car` and `paint` (a car of the catalogue). The car plugged in last is the one shown, with its name, its body and its paint; when none
+  // `vehicle` and `color`, or `model` and `paint` (a car of the catalogue). The car plugged in last is the one shown, with its name, its body and its paint; when none
   // says it is plugged in, every car whose plug is not known off (or every car), each with its name, on the default
   // illustration.
   _carList(own) {
@@ -225,7 +225,7 @@ export class EvChargerCard extends RcCard {
           name: x.name || dev?.name_by_user || dev?.name || b.attributes.friendly_name || x.entity,
           vehicle: x.vehicle,
           color: x.color,
-          car: x.car,
+          model: x.model,
           paint: x.paint,
           // A binary sensor or a text one ("no car" / "ready"…), like the charger's plug.
           plug: evPlugged(plug),
@@ -237,7 +237,7 @@ export class EvChargerCard extends RcCard {
     if (plugged.length) return plugged.slice(0, 1).map((x) => ({ ...x, named: all.length > 1 }));
     const maybe = all.filter((x) => x.plug !== false);
     const shown = maybe.length ? maybe : all;
-    return shown.map((x) => ({ ...x, vehicle: shown.length === 1 ? x.vehicle : undefined, color: shown.length === 1 ? x.color : undefined, car: shown.length === 1 ? x.car : undefined, named: all.length > 1 }));
+    return shown.map((x) => ({ ...x, vehicle: shown.length === 1 ? x.vehicle : undefined, color: shown.length === 1 ? x.color : undefined, model: shown.length === 1 ? x.model : undefined, named: all.length > 1 }));
   }
 
   // The energy of the last session: the session sensor while it holds it; once it is back to 0 out of a charge (V2C
