@@ -207,10 +207,10 @@ entities:
 | `show_title` | both | `true` | Show the title |
 | `navigation_path` | both | — | A tap on the header opens this dashboard path |
 | `battery` | both | the charger's own battery sensor, if any | The car's battery level, for the illustration and the mini card's ring |
-| `cars` | both | — | **YAML only.** Several cars on one charger, over `battery`: each `entity` (its battery level) with, optional, `plug` (a binary sensor on while that car is plugged in, or a sensor saying so in words: *no car* / *ready* / *connected*…), `name` (default: its device's name), `vehicle` and `color`, or `car` and `paint` (a [car of the catalogue](#a-car-of-the-catalogue)). The car plugged in last is shown, with its name, body and paint; when none says it is plugged in, the level of each car not known unplugged, each with its name |
+| `cars` | both | — | **YAML only.** Several cars on one charger, over `battery`: each `entity` (its battery level) with, optional, `plug` (a binary sensor on while that car is plugged in, or a sensor saying so in words: *no car* / *ready* / *connected*…), `name` (default: its device's name), `vehicle` and `color`, or `model` and `paint` (a [car of the catalogue](#a-car-of-the-catalogue)). The car plugged in last is shown, with its name, body and paint; when none says it is plugged in, the level of each car not known unplugged, each with its name |
 | `vehicle` | both | `retro_city` | The car of the illustration: `retro_city` (small retro hatchback), `sedan` (saloon), `hatch` (five-door hatchback), `estate`, `crossover` (fastback crossover), `coupe_suv`, `small_suv`, `suv`, `city` (city car) or `van` (MPV / van) |
 | `color` | both | the theme's | The car's paint: `white`, `silver`, `grey`, `black`, `blue`, `red` or `green`; none: green for `retro_city`; for the others, white in a light theme, graphite in a dark one |
-| `car` | both | — | The car of the illustration, a [car of the catalogue](#a-car-of-the-catalogue), over `vehicle` and `color` |
+| `model` | both | — | The car of the illustration, a [car of the catalogue](#a-car-of-the-catalogue), over `vehicle` and `color` |
 | `paint` | both | the drawing's own | The paint of that car: a hex colour (`"#335688"`). None: the drawing's own |
 | `illustration_theme` | both | `auto` | The illustration's sky: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_scene` | both | `true` | The illustrated header (`false`: a classic header, and the mini card on two lines) |
@@ -236,9 +236,9 @@ The car plugged in can be yours: one of the 456 cars of [juju35/vehicle-images](
 ```yaml
 type: custom:ev-charger-card
 device: 1a2b3c4d5e
-car: renault-5-e-tech
+model: renault-5-e-tech
 paint: "#335688"            # optional: the drawing's own paint by default
-# Several cars on one charger: each line of `cars` takes its own `car` and `paint`
+# Several cars on one charger: each line of `cars` takes its own `model` and `paint`
 ```
 
 The drawings are served by [jsDelivr](https://www.jsdelivr.com): the card loads the one it shows, the browser then keeps it. Without internet access the card draws its own car instead. A card without a chosen car never contacts jsDelivr.
@@ -278,7 +278,7 @@ The drawings are served by [jsDelivr](https://www.jsdelivr.com): the card loads 
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-mode-cars.png" alt="Charge mode, two cars" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-ev-charger-card/main/screenshots/ev-mode-cars-dark.png" alt="Charge mode, two cars, dark" width="400"> |
 
-**A car of the catalogue** (`car`):
+**A car of the catalogue** (`model`):
 
 | Light | Dark |
 |---|---|
