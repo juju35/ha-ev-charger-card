@@ -218,7 +218,7 @@ entities:
 | `illustration_theme` | both | `auto` | The illustration's sky: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_scene` | both | `true` | The illustrated header (`false`: a classic header, and the mini card on two lines) |
 | `show_background` | both | `true` | The illustration's backdrop (sky, house wall, concrete drive); `false` keeps the wallbox, the cable and the car on the card itself, the header in the theme's colours |
-| `animations` | both | `true` | Energy flowing along the cable, the LED ring breathing |
+| `animations` | both | `true` | Energy flowing along the cable, the LED ring breathing. `false` stops everything that moves in this card, its transitions too |
 | `show_controls` | both | `true` | Pause / start (*Resume* when paused), current limit and cable lock |
 | `show_mode` | both | `true` | **YAML only.** The charge mode row under the controls (hidden with `show_controls: false` too) |
 | `current_presets` | both | `[6, 10, 13, 16, 20, 25, 32]` | **YAML only.** The currents (A) offered by a tap on the limit between − and +, those within the limit's range; `false`: none |
