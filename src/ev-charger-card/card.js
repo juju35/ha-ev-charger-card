@@ -146,7 +146,8 @@ export class EvChargerCard extends RcCard {
 
   // The diagnostics rows, `[label key, text, missing]`: the current asked for, allowed and measured, then why the charge
   // is reduced or held back and when it resumes, as the charger's entities state it. None at all when the charger only
-  // gives the current asked for; else what it does not give reads *Unknown*, never 0.
+  // gives the current asked for; else what it does not give reads *Unknown*, never 0. With an external limit, a single
+  // `currents` row holds the setting, that limit and the measure, each `[label key, text, missing, age]`.
   _diagOf(d, status, state, paused) {
     const h = this._hass;
     const text = (st) => h.formatEntityState?.(st) || st.state;
@@ -165,9 +166,21 @@ export class EvChargerCard extends RcCard {
       return list.some((v) => v != null) ? `${list.map((v) => (v == null ? "—" : amp(v))).join(" / ")} A` : null;
     };
     const requested = amps([d.requested]);
-    add("d_requested", requested && dynamic ? `${requested} · ${this._t("d_dynamic")}` : requested);
-    add("d_allowed", amps([d.allowed]));
-    add("d_measured", amps(d.measured));
+    const setting = requested && dynamic ? `${requested} · ${this._t("d_dynamic")}` : requested;
+    if (d.external_limit) {
+      // The ages are only worked out while they show: folded, they would redraw the card for nothing.
+      const part = (key, ids, value) => [key, value ?? this._t("d_unknown"), value == null, this._diagOpen ? evAge(this._lang(), ids.map(of)) : ""];
+      rows.push(["currents", [
+        part("d_setting", [d.requested], setting),
+        part("d_external", [d.external_limit], amps([d.external_limit])),
+        part("d_measured", d.measured, amps(d.measured)),
+      ], false]);
+      if (d.allowed) add("d_allowed", amps([d.allowed]));
+    } else {
+      add("d_requested", setting);
+      add("d_allowed", amps([d.allowed]));
+      add("d_measured", amps(d.measured));
+    }
     // A reason only counts with a car there: the last one can stay in its sensor after the car has left.
     const waiting = state === "waiting" || state === "error";
     if (!waiting && state !== "charging") return rows;
@@ -630,7 +643,9 @@ export class EvChargerCard extends RcCard {
     if (!m.diag.length) return "";
     const stated = (role) => m.diag.find(([key, value, missing]) => key === role && !missing && value !== this._t("d_none"));
     const why = stated("d_pause") || stated("d_limit");
-    const row = ([key, value, missing]) => `<div class="sr"><span class="sn">${rcEsc(this._t(key))}</span><span class="dv${missing ? " na" : ""}">${rcEsc(value)}</span></div>`;
+    const part = ([key, value, missing, age]) =>
+      `<span class="dp"><span class="dl">${rcEsc(this._t(key))}</span><b${missing ? ' class="na"' : ""}>${rcEsc(value)}</b><span class="da">${rcEsc(age)}</span></span>`;
+    const row = ([key, value, missing]) => key === "currents" ? `<div class="sr dc">${value.map(part).join("")}</div>` : `<div class="sr"><span class="sn">${rcEsc(this._t(key))}</span><span class="dv${missing ? " na" : ""}">${rcEsc(value)}</span></div>`;
     return this._foldHtml("dia", "diagnostics", !!this._diagOpen, why?.[1], () => m.diag.map(row).join(""));
   }
 
@@ -647,10 +662,20 @@ export class EvChargerCard extends RcCard {
     });
     if (this._presetsOpen || this._settingsOpen || this._diagOpen) this._foldWatch.on();
     else this._foldWatch.off();
+    // The ages beside the currents go on while nothing changes in the home; _changed() leaves the card alone until one
+    // reads differently.
+    clearInterval(this._ageTimer);
+    if (this._diagOpen && this._config.entities?.external_limit) {
+      this._ageTimer = setInterval(() => {
+        if (this._dragging || this._pressing) this._deferred = true;
+        else this._render();
+      }, 30000);
+    }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback?.();
+    clearInterval(this._ageTimer);
     this._fitObserver?.disconnect();
     clearTimeout(this._armTimer);
     this._armLock = false;
@@ -907,6 +932,12 @@ export class EvChargerCard extends RcCard {
     /* The diagnostics: a label and its value, wrapped rather than cut; what the charger does not give, dimmed. */
     .dv { flex: 0 1 auto; min-width: 0; max-width: 62%; padding: 4px 0; text-align: right; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; color: var(--primary-text-color); }
     .dv.na { font-weight: 400; font-style: italic; color: var(--secondary-text-color); }
+    /* The currents side by side, each under its label with its age below; a narrow card wraps them. */
+    .dc { flex-wrap: wrap; align-items: stretch; gap: 8px 12px; padding: 8px 0; }
+    .dp { flex: 1 1 84px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .dl, .da { font-size: 11px; line-height: 1.3; color: var(--secondary-text-color); }
+    .dp b { font-size: 14px; font-weight: 600; color: var(--primary-text-color); }
+    .dp b.na { font-size: 13px; font-weight: 400; font-style: italic; color: var(--secondary-text-color); }
     .sh .dh { flex: 0 1 auto; text-align: right; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--secondary-text-color); }
     .sn { flex: 1 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tg { all: unset; box-sizing: border-box; cursor: pointer; flex: none; position: relative; width: 36px; height: 20px; border-radius: 10px;
