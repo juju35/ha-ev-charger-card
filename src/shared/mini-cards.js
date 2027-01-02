@@ -54,6 +54,7 @@ export const rcMini = (Base, tag, styles, { alertsOnly = false } = {}) =>
 
     _draw(items) {
       const config = this._config;
+      const drawn = this._sig;
       // The base card's own filter does the work: off zoomed in, always on in an `alertsOnly` compact view.
       if (this._zoomed) this._config = { ...config, only_alerts: false, hide_when_clear: false };
       else if (alertsOnly) this._config = { ...config, only_alerts: true };
@@ -64,8 +65,9 @@ export const rcMini = (Base, tag, styles, { alertsOnly = false } = {}) =>
         this._config = config;
       }
       this._addZoom();
-      // The header is complete (detail button included): the card's status pill, if it places one, is fitted now.
-      this._fitPill?.();
+      // The header is complete (detail button included): the card's status pill, if it places one, is fitted now. Only
+      // after a drawing: measuring it lays the page out, at every state change of the house otherwise.
+      if (this._sig !== drawn) this._fitPill?.();
     }
 
     _paintMini({ level, icon, status, chips, cls = "", allOff = false }) {
