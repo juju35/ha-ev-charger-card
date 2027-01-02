@@ -5,6 +5,9 @@
 ### Features
 - **External limit in the diagnostics**: `external_limit` in `entities` takes the temporary ceiling an external manager sends (a sensor or a number in A). The charger's setting, that limit and the measured current then read side by side, each with the age of its reading, in place of the requested and measured rows. A value with no reading is *Unknown*, never 0, and no cause is guessed. Without it, nothing changes (#43).
 
+### Performance
+- **Mini card**: no longer measures its status pill, and lays the page out, at every state change of the house: only once drawn again
+
 ## 1.8.1 - 2027-01-01
 
 ### Fixes

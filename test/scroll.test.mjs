@@ -136,3 +136,35 @@ test("a drawing in place keeps the nodes and the focus, and binds each listener 
   assert.deepEqual(out, { taps: 1, focused: true, kept: true, own: true, text: "0,1,4," });
   await page.close();
 });
+
+test("a state change that shows nothing new leaves both cards alone", { skip: !browser && "no Chromium or no build" }, async () => {
+  const page = await harness.openPage(browser, { theme: "light", width: 460 });
+  for (const tag of ["ev-charger-card", "ev-charger-mini-card"]) {
+    const { hass, config } = mock.setup({ scene: "charging", config: {} });
+    const writes = await page.evaluate(
+      async ({ tag, hass, config }) => {
+        const frames = async (n) => {
+          while (n--) await new Promise(requestAnimationFrame);
+        };
+        const el = document.createElement(tag);
+        el.setConfig({ type: `custom:${tag}`, ...config });
+        const update = (n) => {
+          el.hass = { ...hass, states: { ...hass.states, "sensor.other": { entity_id: "sensor.other", state: `${n}`, attributes: {} } }, callService: async () => {}, callWS: window.__ws };
+        };
+        update(0);
+        document.getElementById("root").replaceChildren(el);
+        await frames(6);
+        let seen = 0;
+        new MutationObserver((list) => {
+          seen += list.length;
+        }).observe(el.shadowRoot, { subtree: true, childList: true, attributes: true, characterData: true });
+        for (let n = 1; n <= 20; n++) update(n);
+        await frames(2);
+        return seen;
+      },
+      { tag, hass, config },
+    );
+    assert.equal(writes, 0, tag);
+  }
+  await page.close();
+});
