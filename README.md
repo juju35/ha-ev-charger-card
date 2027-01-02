@@ -121,6 +121,18 @@ entities:
   resume_estimate: sensor.ev_resume_estimate      # a guess: "Estimated resume"
 ```
 
+**External limit**: when something else than the charger sets a temporary ceiling (a load manager, an automation), give its entity, a `sensor`, a `number` or an `input_number` in A, as `external_limit`:
+
+```yaml
+type: custom:ev-charger-card
+device: 3f2a…
+entities:
+  external_limit: input_number.ev_external_limit
+  measured: sensor.em_ev_current
+```
+
+The charger's setting, the external limit and the measured current then read side by side (*16 A · 10 A · 8 A*) in place of the requested and measured rows, each with the age of its reading; the current the charger allows keeps its own row when the integration gives it. The age is the time since Home Assistant last recorded an update of the entity (for several phases, of the latest one): a value that stays the same can look old and still be right. The card only reads these entities: it changes no limit, asks neither the charger nor the car for anything, and gives no cause when none is stated.
+
 When the card picks the wrong entity for a role, or misses one, set it in `entities` (see [Configuration](#configuration)) and open an issue with the charger's entities so that the discovery learns it.
 
 ## Prerequisites
@@ -227,7 +239,7 @@ entities:
 | `settings` | both | the device's switches, selects and numbers no role uses | **YAML only.** The entities of the settings section, in this order |
 | `max_power` | mini | `7.4` | The power (kW) of a full ring when the car's battery level is unknown |
 | `zoom` | mini | `true` | The zoom button |
-| `entities` | both | — | In the editor's *Advanced* section (as YAML): the entity of a role, over the discovery — `status`, `plug`, `charging`, `power`, `energy`, `total`, `limit`, `current`, `phases`, `switch`, `start`, `stop`, `lock`, `cost`, `duration`, `error`, `battery`, `mode`; for the diagnostics, `requested`, `allowed`, `measured` (an entity, or a list of one per phase), `limit_reason`, `pause_reason`, `resume_condition`, `resume_time`, `resume_estimate` |
+| `entities` | both | — | In the editor's *Advanced* section (as YAML): the entity of a role, over the discovery — `status`, `plug`, `charging`, `power`, `energy`, `total`, `limit`, `current`, `phases`, `switch`, `start`, `stop`, `lock`, `cost`, `duration`, `error`, `battery`, `mode`; for the diagnostics, `requested`, `allowed`, `measured` (an entity, or a list of one per phase), `external_limit` (a sensor or a number in A), `limit_reason`, `pause_reason`, `resume_condition`, `resume_time`, `resume_estimate` |
 | `language` | both | Home Assistant's | In the editor's *Advanced* section. One of the [languages](#translations) |
 
 ### A car of the catalogue

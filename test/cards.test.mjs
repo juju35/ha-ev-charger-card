@@ -1017,3 +1017,80 @@ test("diagnostics: `entities` sets any role, its text escaped; a scheduled time 
   assert.match(mini.shadowRoot.innerHTML, /data-k="diagnostics"/);
   assert.doesNotMatch(make("ev-charger-card", { device: "charger" }).shadowRoot.innerHTML, /data-k="diagnostics"/, "a charger with nothing more to say renders as before");
 });
+
+// A V2C charger set to 16 A under an external limit, each reading updated some minutes ago.
+const externalHass = (limit, measured, rows = []) => {
+  const h = v2cHass("v2c", [["binary_sensor.t_connected", "connected", "on", { device_class: "plug" }], ["number.t_intensity", "intensity", "16", A], ...rows]);
+  const at = (min) => new Date(Date.now() - min * 60000).toISOString();
+  h.states["number.t_intensity"] = { ...h.states["number.t_intensity"], last_updated: at(3 * 1440) };
+  h.states["input_number.cap"] = { ...st("input_number.cap", limit, AMP), last_updated: at(125) };
+  h.states["sensor.meter"] = { ...st("sensor.meter", measured, AMP), last_updated: at(50), last_reported: at(2) };
+  return h;
+};
+const external = { external_limit: "input_number.cap", measured: "sensor.meter" };
+
+test("diagnostics: an external limit reads beside the setting and the measure, with their ages and no cause (#43)", () => {
+  const card = make("ev-charger-card", { device: "trydan", entities: external }, externalHass("10", "8"));
+  // Folded, no age; the rows it repeats are gone, and the charger gives no allowed current.
+  assert.deepEqual(json(card._items.diag), [["currents", [["d_setting", "16 A", false, ""], ["d_external", "10 A", false, ""], ["d_measured", "8 A", false, ""]], false]]);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /class="dh"/);
+  click(card, '[data-k="diagnostics"]');
+  // `last_reported` before `last_updated`.
+  assert.deepEqual(json(card._items.diag[0][1].map((p) => p[3])), ["3 days ago", "2 hr. ago", "2 min. ago"]);
+  assert.match(card.shadowRoot.innerHTML, /Charger setting<\/span><b>16 A<\/b>[\s\S]*External limit<\/span><b>10 A<\/b>[\s\S]*Measured current<\/span><b>8 A<\/b><span class="da">2 min. ago</);
+  assert.deepEqual(json(card._hass.calls), []);
+});
+
+test("diagnostics: an external limit with no reading is unknown, without an age; 0 A is a reading", () => {
+  const parts = (h, entities = external) => {
+    const card = make("ev-charger-card", { device: "trydan", entities }, h);
+    click(card, '[data-k="diagnostics"]');
+    return json(card._items.diag[0][1]);
+  };
+  for (const none of ["unknown", "unavailable", ""]) assert.deepEqual(parts(externalHass(none, "8"))[1], ["d_external", "Unknown", true, ""]);
+  assert.deepEqual(parts(externalHass("10", "8"), { external_limit: "sensor.missing" }).slice(1), [["d_external", "Unknown", true, ""], ["d_measured", "Unknown", true, ""]]);
+  assert.equal(parts(externalHass("0", "0"))[1][1], "0 A");
+  // A state without a date has no age; the phases give the latest of theirs, those without a reading aside.
+  const h = externalHass("10", "8");
+  delete h.states["input_number.cap"].last_updated;
+  h.states["sensor.l2"] = { ...st("sensor.l2", "unavailable", AMP), last_updated: new Date().toISOString() };
+  const phases = parts(h, { external_limit: "input_number.cap", measured: ["sensor.meter", "sensor.l2"] });
+  assert.deepEqual(phases.slice(1), [["d_external", "10 A", false, ""], ["d_measured", "8 / — A", false, "2 min. ago"]]);
+});
+
+test("diagnostics: with an external limit, the dynamic control and the charger's own allowed current still show", () => {
+  const dynamic = make("ev-charger-card", { device: "trydan", entities: external }, externalHass("10", "8", [["switch.t_dynamic", "dynamic", "on", {}]]));
+  assert.equal(dynamic._items.diag[0][1][0][1], "16 A · dynamic control on");
+  const { rows } = diagOf("easee", easee("charging", "ok"), { entities: { external_limit: "input_number.cap" } });
+  assert.deepEqual(Object.keys(rows), ["currents", "d_allowed", "d_limit"]);
+  assert.equal(rows.d_allowed, "16 A");
+});
+
+test("diagnostics: the ages go on by a timer while unfolded, drawn again only when one reads differently", () => {
+  const { intervals, tick } = ev.window;
+  intervals.clear();
+  const card = make("ev-charger-card", { device: "trydan", entities: external }, externalHass("10", "8"));
+  assert.equal(intervals.size, 0);
+  click(card, '[data-k="diagnostics"]');
+  assert.equal(intervals.size, 1);
+  card.shadowRoot.innerHTML = "kept";
+  tick();
+  assert.equal(card.shadowRoot.innerHTML, "kept");
+  card._hass.states["sensor.meter"].last_reported = new Date(Date.now() - 3 * 60000).toISOString();
+  // Not under a press: once it is released.
+  card._pressing = true;
+  tick();
+  assert.equal(card.shadowRoot.innerHTML, "kept");
+  card._released();
+  assert.match(card.shadowRoot.innerHTML, /3 min. ago/);
+  click(card, '[data-k="diagnostics"]');
+  assert.equal(intervals.size, 0);
+  click(card, '[data-k="diagnostics"]');
+  card.disconnectedCallback();
+  assert.equal(intervals.size, 0);
+  // Without an external limit, no timer.
+  const plain = make("ev-charger-card", { device: "trydan", entities: { measured: "sensor.meter" } }, externalHass("10", "8"));
+  click(plain, '[data-k="diagnostics"]');
+  assert.equal(intervals.size, 0);
+  plain.disconnectedCallback();
+});

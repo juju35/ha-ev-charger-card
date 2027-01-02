@@ -112,7 +112,8 @@ export const evReason = (hass, st) => {
 };
 
 // The entity of each diagnostic role on the charger's device, `entities` first; a list for `measured`.
-export const EV_DIAG_ROLES = ["requested", "allowed", "measured", "limit_reason", "pause_reason", "resume_condition", "resume_time", "resume_estimate"];
+// `external_limit`, the ceiling an external manager sends, only comes from `entities`.
+export const EV_DIAG_ROLES = ["requested", "allowed", "external_limit", "measured", "limit_reason", "pause_reason", "resume_condition", "resume_time", "resume_estimate"];
 export const evDiagFind = (hass, device, roles, overrides = {}) => {
   const ids = (device ? evDeviceEntities(hass)[device] || [] : []).filter((id) => hass.states[id]);
   const spec = EV_DIAG[ids.map((id) => hass.entities[id].platform).find((p) => EV_DIAG[p])] || {};
@@ -132,6 +133,17 @@ export const evDiagFind = (hass, device, roles, overrides = {}) => {
 export const evAmps = (st) => {
   const v = evNum(st);
   return v != null && st.attributes.unit_of_measurement === "mA" ? v / 1000 : v;
+};
+
+// How long ago Home Assistant last had a reading of an entity, in words; of several (the phases), the latest. Empty when
+// none gives a reading.
+export const evAge = (lang, list) => {
+  const at = Math.max(...list.filter((st) => evAmps(st) != null).map((st) => Date.parse(st.last_reported ?? st.last_updated)).filter(Number.isFinite));
+  if (!Number.isFinite(at)) return "";
+  const min = Math.floor((Date.now() - at) / 60000);
+  const words = new Intl.RelativeTimeFormat(lang, { numeric: min < 1 ? "auto" : "always", style: "short" });
+  if (min < 1) return words.format(0, "second");
+  return min < 60 ? words.format(-min, "minute") : min < 1440 ? words.format(-Math.floor(min / 60), "hour") : words.format(-Math.floor(min / 1440), "day");
 };
 
 // Milliseconds a time zone is ahead of UTC at a given time.
